@@ -27,6 +27,8 @@ public final class ConfigManager {
     public void load() {
         plugin.saveDefaultConfig();
         plugin.reloadConfig();
+        mergeDefaults(plugin.getConfig(), "config.yml");
+        plugin.saveConfig();
         copyIfMissing("messages.yml");
         copyIfMissing("menus/main.yml");
         copyIfMissing("menus/queue.yml");
@@ -40,6 +42,7 @@ public final class ConfigManager {
         copyIfMissing("menus/challenge.yml");
         copyIfMissing("menus/spectate.yml");
         copyIfMissing("menus/simple.yml");
+        copyIfMissing("menus/ranked.yml");
         copyIfMissing("regions/arena1.yml");
         copyDirectoryIfMissing("kits");
         copyDirectoryIfMissing("arenas");
@@ -131,6 +134,11 @@ public final class ConfigManager {
             YamlConfiguration defaults = YamlConfiguration.loadConfiguration(new InputStreamReader(stream, StandardCharsets.UTF_8));
             file.setDefaults(defaults);
             file.options().copyDefaults(true);
+            for (String key : defaults.getKeys(true)) {
+                if (!file.contains(key)) {
+                    file.set(key, defaults.get(key));
+                }
+            }
             file.save(yamlFile(resource));
         } catch (Exception ex) {
             plugin.getLogger().log(Level.WARNING, "Nu am putut combina default-urile pentru " + resource, ex);

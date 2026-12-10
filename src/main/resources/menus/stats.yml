@@ -11,6 +11,7 @@ items:
     name: "<gradient:#00FF88:#00AA55><bold><player></bold></gradient>"
     lore:
       - "<gray>Profil competitiv DUELS"
+      - "<gray>Rank: <white><stats_rank_display>"
   wins:
     slot: 20
     material: LIME_DYE

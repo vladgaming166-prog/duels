@@ -58,6 +58,9 @@ public final class HookManager {
         if (Bukkit.getPluginManager().getPlugin("ItemsAdder") != null) {
             plugin.getLogger().info("ItemsAdder detectat. Itemele custom se pastreaza prin serializarea completa ItemStack.");
         }
+        if (plugin.settings().hooksTab() && (Bukkit.getPluginManager().getPlugin("TAB") != null || Bukkit.getPluginManager().getPlugin("tab") != null)) {
+            plugin.getLogger().info("TAB detectat. Configureaza nametag-ul cu %duels_rank_display%. DUELS nu suprascrie scoreboard-ul TAB.");
+        }
     }
 
     public String displayName(Player player) {

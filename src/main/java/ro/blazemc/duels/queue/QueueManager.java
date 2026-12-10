@@ -11,6 +11,7 @@ import ro.blazemc.duels.util.Sounds;
 import ro.blazemc.duels.util.Tasks;
 
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
@@ -24,6 +25,7 @@ public final class QueueManager {
     private final Map<UUID, QueueEntry> byPlayer = new ConcurrentHashMap<>();
     private final Map<String, List<QueueEntry>> buckets = new ConcurrentHashMap<>();
     private final ReentrantLock lock = new ReentrantLock();
+    private final Map<UUID, Long> lastCancel = new ConcurrentHashMap<>();
 
     public QueueManager(DuelsPlugin plugin) {
         this.plugin = plugin;
@@ -100,6 +102,19 @@ public final class QueueManager {
     }
 
     public boolean leave(Player player) {
+        if (!byPlayer.containsKey(player.getUniqueId())) {
+            return false;
+        }
+        int cooldown = plugin.settings().queueCancelCooldownSeconds();
+        if (cooldown > 0) {
+            Long last = lastCancel.get(player.getUniqueId());
+            long now = System.currentTimeMillis();
+            if (last != null && now - last < cooldown * 1000L) {
+                int left = (int) Math.ceil((cooldown * 1000L - (now - last)) / 1000.0);
+                plugin.messages().send(player, "queue-cancel-cooldown", Messages.p("seconds", String.valueOf(left)));
+                return true;
+            }
+        }
         QueueEntry entry = leaveSilent(player.getUniqueId());
         if (entry == null) {
             return false;
@@ -107,6 +122,7 @@ public final class QueueManager {
         plugin.sessions().clear(player.getUniqueId());
         Kit kit = plugin.kits().get(entry.kitId());
         String label = kit == null ? entry.type().display() : kit.displayNamePlain();
+        lastCancel.put(player.getUniqueId(), System.currentTimeMillis());
         plugin.messages().send(player, "queue-left", Messages.p("kit", label));
         Sounds.play(player, plugin.settings().sound("queue-leave"));
         if (plugin.announcements() != null) {
@@ -137,6 +153,20 @@ public final class QueueManager {
 
     public QueueEntry entry(UUID uuid) {
         return byPlayer.get(uuid);
+    }
+
+    public List<QueueEntry> waitingOnline() {
+        List<QueueEntry> list = new ArrayList<>();
+        for (QueueEntry entry : byPlayer.values()) {
+            if (Bukkit.getPlayer(entry.playerId()) != null) {
+                list.add(entry);
+            }
+        }
+        return list;
+    }
+
+    public Collection<QueueEntry> allEntries() {
+        return byPlayer.values();
     }
 
     public boolean hasWaiting(QueueType type) {

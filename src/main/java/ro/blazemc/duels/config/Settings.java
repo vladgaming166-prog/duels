@@ -3,6 +3,7 @@ package ro.blazemc.duels.config;
 import org.bukkit.GameMode;
 import org.bukkit.Location;
 import org.bukkit.configuration.file.FileConfiguration;
+import ro.blazemc.duels.DuelsPlugin;
 import ro.blazemc.duels.util.LocationUtil;
 
 import java.util.List;
@@ -324,7 +325,15 @@ public final class Settings {
     }
 
     public int announcementIntervalSeconds() {
-        return Math.max(15, config.getInt("announcements.interval-seconds", 90));
+        return Math.max(5, config.getInt("announcements.interval-seconds", 30));
+    }
+
+    public boolean announceRanked() {
+        return config.getBoolean("announcements.ranked", true);
+    }
+
+    public boolean announceUnranked() {
+        return config.getBoolean("announcements.unranked", true);
     }
 
     public String wandMaterial() {
@@ -336,7 +345,111 @@ public final class Settings {
     }
 
     public Location lobby() {
-        return LocationUtil.read(config.getConfigurationSection("lobby"));
+        org.bukkit.configuration.ConfigurationSection section = config.getConfigurationSection("lobby");
+        String worldName = config.getString("lobby.world");
+        if (worldName == null || worldName.isBlank()) {
+            worldName = config.getString("worlds.lobby");
+        }
+        if (worldName != null && !worldName.isBlank()) {
+            org.bukkit.World world = org.bukkit.Bukkit.getWorld(worldName);
+            if (world == null) {
+                if (DuelsPlugin.get() != null) {
+                    DuelsPlugin.get().getLogger().severe("[TELEPORT] Lumea lobby configurata '" + worldName + "' nu este incarcata. Nu se foloseste world ca fallback silentios.");
+                }
+                return LocationUtil.read(section, null, worldName);
+            }
+            return LocationUtil.read(section, world, worldName);
+        }
+        if (config.getBoolean("lobby.fallback-enabled", false)) {
+            if (DuelsPlugin.get() != null) {
+                DuelsPlugin.get().getLogger().warning("[TELEPORT] lobby.world lipseste; se foloseste fallback-ul explicit.");
+            }
+            return LocationUtil.read(section);
+        }
+        if (DuelsPlugin.get() != null) {
+            DuelsPlugin.get().getLogger().severe("[TELEPORT] Niciun lobby configurat (lobby.world).");
+        }
+        return null;
+    }
+
+    public String configuredLobbyWorld() {
+        String worldName = config.getString("lobby.world");
+        if (worldName == null || worldName.isBlank()) {
+            worldName = config.getString("worlds.lobby", "");
+        }
+        return worldName;
+    }
+
+    public boolean rankNametagEnabled() {
+        return config.getBoolean("ranked.nametag-enabled", true);
+    }
+
+    public boolean promotionBroadcast() {
+        return config.getBoolean("ranked.promotion-broadcast", true);
+    }
+
+    public int placementMatches() {
+        return Math.max(0, config.getInt("ranked.placement-matches", 5));
+    }
+
+    public boolean scoreboardEnabled() {
+        return config.getBoolean("scoreboard.enabled", true);
+    }
+
+    public boolean protectBlocks() {
+        return config.getBoolean("arena-protection.protect-blocks", true);
+    }
+
+    public boolean preventExplosions() {
+        return config.getBoolean("arena-protection.prevent-explosions", true);
+    }
+
+    public boolean preventFireSpread() {
+        return config.getBoolean("arena-protection.prevent-fire-spread", true);
+    }
+
+    public boolean preventIceMelting() {
+        return config.getBoolean("arena-protection.prevent-ice-melting", true);
+    }
+
+    public boolean preventFluidSpread() {
+        return config.getBoolean("arena-protection.prevent-fluid-spread", true);
+    }
+
+    public boolean preventBuckets() {
+        return config.getBoolean("arena-protection.prevent-buckets", true);
+    }
+
+    public int rankedQuitPenalty() {
+        return Math.max(0, config.getInt("ranked.quit-penalty", 15));
+    }
+
+    public int queueCancelCooldownSeconds() {
+        return Math.max(0, config.getInt("queue.cancel-cooldown-seconds", 3));
+    }
+
+    public int rematchSeconds() {
+        return Math.max(5, config.getInt("match.rematch-seconds", 20));
+    }
+
+    public boolean rankProtection() {
+        return config.getBoolean("ranked.rank-protection", true);
+    }
+
+    public boolean seasonResetOnChange() {
+        return config.getBoolean("ranked.season.reset-on-change", false);
+    }
+
+    public String streakReward(int streak) {
+        org.bukkit.configuration.ConfigurationSection section = config.getConfigurationSection("ranked.streak-rewards");
+        if (section == null) {
+            return "";
+        }
+        return section.getString(String.valueOf(streak), "");
+    }
+
+    public boolean hooksTab() {
+        return config.getBoolean("hooks.tab", true);
     }
 
     public List<String> validate() {

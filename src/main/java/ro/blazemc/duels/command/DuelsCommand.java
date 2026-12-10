@@ -47,6 +47,10 @@ public final class DuelsCommand implements CommandExecutor, TabCompleter {
             case "leave" -> leave(sender);
             case "spectate" -> spectate(sender, args);
             case "kit" -> kit(sender);
+            case "ranked" -> ranked(sender);
+            case "rematch" -> rematch(sender);
+            case "announce", "announcements" -> announce(sender, false);
+            case "announceown" -> announce(sender, true);
             case "admin" -> admin(sender, args);
             default -> {
                 plugin.messages().send(sender, "unknown-subcommand");
@@ -110,6 +114,7 @@ public final class DuelsCommand implements CommandExecutor, TabCompleter {
     private void sendStats(CommandSender sender, Player target) {
         PlayerStats stats = plugin.stats().cachedOrDefault(target.getUniqueId(), target.getName());
         plugin.messages().send(sender, "stats-header", Messages.p("player", target.getName()));
+        sendStat(sender, "Rank", plugin.ranks() == null ? "BRONZE" : plugin.ranks().assigned(stats).tier().name());
         sendStat(sender, "Elo", String.valueOf(stats.elo()));
         sendStat(sender, "Victorii", String.valueOf(stats.wins()));
         sendStat(sender, "Infrangeri", String.valueOf(stats.losses()));
@@ -236,6 +241,42 @@ public final class DuelsCommand implements CommandExecutor, TabCompleter {
         return true;
     }
 
+    private boolean ranked(CommandSender sender) {
+        Player player = player(sender);
+        if (player == null) {
+            return true;
+        }
+        plugin.guis().openRanked(player);
+        return true;
+    }
+
+    private boolean announce(CommandSender sender, boolean own) {
+        Player player = player(sender);
+        if (player == null) {
+            return true;
+        }
+        var prefs = plugin.preferences().get(player.getUniqueId());
+        if (own) {
+            prefs.announceOwn(!prefs.announceOwn());
+            plugin.preferences().save(prefs);
+            plugin.messages().send(player, prefs.announceOwn() ? "announce-own-enabled" : "announce-own-disabled");
+        } else {
+            prefs.announceQueue(!prefs.announceQueue());
+            plugin.preferences().save(prefs);
+            plugin.messages().send(player, prefs.announceQueue() ? "announce-enabled" : "announce-disabled");
+        }
+        return true;
+    }
+
+    private boolean rematch(CommandSender sender) {
+        Player player = player(sender);
+        if (player == null) {
+            return true;
+        }
+        plugin.matches().rematch(player);
+        return true;
+    }
+
     private boolean kit(CommandSender sender) {
         Player player = player(sender);
         if (player == null) {
@@ -286,6 +327,15 @@ public final class DuelsCommand implements CommandExecutor, TabCompleter {
             case "setpos1" -> adminSetPos(sender, 1);
             case "setpos2" -> adminSetPos(sender, 2);
             case "regions" -> adminRegions(sender);
+            case "setelo" -> adminSetElo(sender, args);
+            case "setrank" -> adminSetRank(sender, args);
+            case "resetstats" -> adminResetStats(sender, args);
+            case "matches" -> adminMatches(sender);
+            case "queues" -> adminQueues(sender);
+            case "arenas" -> adminArenas(sender);
+            case "instances" -> adminInstances(sender);
+            case "lobbycheck" -> adminLobbyCheck(sender);
+            case "recovery" -> adminRecovery(sender);
             case "stats" -> adminStats(sender, args);
             case "end" -> adminEnd(sender, args);
             default -> {
@@ -554,6 +604,142 @@ public final class DuelsCommand implements CommandExecutor, TabCompleter {
         return true;
     }
 
+    private boolean adminSetElo(CommandSender sender, String[] args) {
+        if (!sender.hasPermission("duels.admin.stats") || args.length < 4) {
+            plugin.messages().send(sender, "invalid-usage", Messages.p("usage", "/duels admin setelo <player> <elo>"));
+            return true;
+        }
+        Player target = Bukkit.getPlayerExact(args[2]);
+        if (target == null) {
+            plugin.messages().send(sender, "player-not-found", Messages.p("player", args[2]));
+            return true;
+        }
+        int elo;
+        try {
+            elo = Integer.parseInt(args[3]);
+        } catch (NumberFormatException ex) {
+            plugin.messages().send(sender, "invalid-usage", Messages.p("usage", "/duels admin setelo <player> <elo>"));
+            return true;
+        }
+        var stats = plugin.stats().cachedOrDefault(target.getUniqueId(), target.getName());
+        int before = stats.elo();
+        stats.elo(Math.max(plugin.settings().minElo(), Math.min(plugin.settings().maxElo(), elo)));
+        plugin.stats().saveMysqlCompatible(stats);
+        plugin.ranks().applyRankChange(target, before, stats.elo());
+        plugin.messages().send(sender, "admin-elo-set", Messages.p("player", target.getName()), Messages.p("elo", String.valueOf(stats.elo())));
+        return true;
+    }
+
+    private boolean adminSetRank(CommandSender sender, String[] args) {
+        if (!sender.hasPermission("duels.admin.stats") || args.length < 4) {
+            plugin.messages().send(sender, "invalid-usage", Messages.p("usage", "/duels admin setrank <player> <rank>"));
+            return true;
+        }
+        Player target = Bukkit.getPlayerExact(args[2]);
+        if (target == null) {
+            plugin.messages().send(sender, "player-not-found", Messages.p("player", args[2]));
+            return true;
+        }
+        var tier = ro.blazemc.duels.rank.RankTier.fromId(args[3]);
+        var definition = plugin.ranks().byTier(tier);
+        var stats = plugin.stats().cachedOrDefault(target.getUniqueId(), target.getName());
+        int before = stats.elo();
+        stats.elo(definition.minimumElo());
+        plugin.stats().saveMysqlCompatible(stats);
+        plugin.ranks().applyRankChange(target, before, stats.elo());
+        plugin.messages().send(sender, "admin-rank-set", Messages.p("player", target.getName()), Messages.p("rank", definition.displayName()));
+        return true;
+    }
+
+    private boolean adminResetStats(CommandSender sender, String[] args) {
+        if (!sender.hasPermission("duels.admin.stats") || args.length < 3) {
+            plugin.messages().send(sender, "invalid-usage", Messages.p("usage", "/duels admin resetstats <player>"));
+            return true;
+        }
+        Player target = Bukkit.getPlayerExact(args[2]);
+        if (target == null) {
+            plugin.messages().send(sender, "player-not-found", Messages.p("player", args[2]));
+            return true;
+        }
+        var stats = plugin.stats().cachedOrDefault(target.getUniqueId(), target.getName());
+        stats.wins(0);
+        stats.losses(0);
+        stats.matches(0);
+        stats.kills(0);
+        stats.deaths(0);
+        stats.streak(0);
+        stats.elo(plugin.settings().startingElo());
+        stats.placementsLeft(plugin.settings().placementMatches());
+        stats.currentRank("bronze");
+        stats.previousRank("bronze");
+        plugin.stats().saveMysqlCompatible(stats);
+        plugin.ranksDisplay().refresh(target);
+        plugin.messages().send(sender, "admin-stats-reset", Messages.p("player", target.getName()));
+        return true;
+    }
+
+    private boolean adminMatches(CommandSender sender) {
+        plugin.messages().send(sender, "admin-matches-header");
+        for (var match : plugin.matches().active()) {
+            plugin.messages().send(sender, "admin-matches-line",
+                    Messages.p("p1", match.playerOneName()),
+                    Messages.p("p2", match.playerTwoName()),
+                    Messages.p("kit", match.kitId()),
+                    Messages.p("mode", match.ranked() ? "RANKED" : "UNRANKED"));
+        }
+        return true;
+    }
+
+    private boolean adminQueues(CommandSender sender) {
+        plugin.messages().send(sender, "admin-queues-header");
+        for (var entry : plugin.queues().waitingOnline()) {
+            plugin.messages().send(sender, "admin-queues-line",
+                    Messages.p("player", entry.playerName()),
+                    Messages.p("kit", entry.kitId()),
+                    Messages.p("mode", entry.ranked() ? "RANKED" : "UNRANKED"));
+        }
+        return true;
+    }
+
+    private boolean adminArenas(CommandSender sender) {
+        if (sender instanceof Player player) {
+            plugin.guis().openArenas(player);
+        }
+        for (var arena : plugin.arenas().all()) {
+            plugin.messages().send(sender, "admin-arena-line",
+                    Messages.p("arena", arena.id()),
+                    Messages.p("world", arena.worldName() == null ? "-" : arena.worldName()),
+                    Messages.p("ready", arena.ready() ? "da" : "nu"));
+        }
+        return true;
+    }
+
+    private boolean adminInstances(CommandSender sender) {
+        plugin.messages().send(sender, "admin-instances-header");
+        plugin.messages().send(sender, "admin-instances-line",
+                Messages.p("enabled", String.valueOf(plugin.instances().enabled())),
+                Messages.p("world", plugin.settings().arenaWorld()));
+        return true;
+    }
+
+    private boolean adminLobbyCheck(CommandSender sender) {
+        var lobby = plugin.settings().lobby();
+        plugin.messages().send(sender, "admin-lobby-check",
+                Messages.p("world", plugin.settings().configuredLobbyWorld()),
+                Messages.p("loaded", lobby == null || lobby.getWorld() == null ? "NU" : "DA"));
+        return true;
+    }
+
+    private boolean adminRecovery(CommandSender sender) {
+        plugin.messages().send(sender, "admin-recovery-header");
+        for (var snapshot : plugin.backups().activeSnapshots()) {
+            plugin.messages().send(sender, "admin-recovery-line",
+                    Messages.p("player", snapshot.playerName()),
+                    Messages.p("state", snapshot.state().name()));
+        }
+        return true;
+    }
+
     private Player player(CommandSender sender) {
         if (sender instanceof Player player) {
             return player;
@@ -565,14 +751,14 @@ public final class DuelsCommand implements CommandExecutor, TabCompleter {
     @Override
     public @Nullable List<String> onTabComplete(@NotNull CommandSender sender, @NotNull Command command, @NotNull String label, @NotNull String[] args) {
         if (args.length == 1) {
-            return filter(args[0], List.of("queue", "stats", "challenge", "accept", "deny", "leave", "spectate", "kit", "admin"));
+            return filter(args[0], List.of("queue", "stats", "challenge", "accept", "deny", "leave", "spectate", "kit", "ranked", "rematch", "announce", "announceown", "admin"));
         }
         if (args.length == 2) {
             return switch (args[0].toLowerCase(Locale.ROOT)) {
                 case "stats", "challenge", "accept", "deny", "spectate" -> players(args[1]);
                 case "queue" -> filter(args[1], List.of("ranked", "unranked"));
                 case "admin" -> sender.hasPermission("duels.admin")
-                        ? filter(args[1], List.of("createkit", "deletekit", "createarena", "deletearena", "setspawn", "setarenaspawn", "setarena", "setspectatorspawn", "setlobby", "setworld", "setregion", "wand", "setpos1", "setpos2", "regions", "reload", "stats", "end"))
+                        ? filter(args[1], List.of("createkit", "deletekit", "createarena", "deletearena", "setspawn", "setarenaspawn", "setarena", "setspectatorspawn", "setlobby", "setworld", "setregion", "wand", "setpos1", "setpos2", "regions", "setelo", "setrank", "resetstats", "matches", "queues", "arenas", "instances", "lobbycheck", "recovery", "reload", "stats", "end"))
                         : List.of();
                 default -> List.of();
             };

@@ -36,6 +36,25 @@ public final class GuiManager {
         openConfigured(player, "main", "", statsResolvers(player, player));
     }
 
+    public void openRanked(Player player) {
+        var stats = plugin.stats().cachedOrDefault(player.getUniqueId(), player.getName());
+        var rank = plugin.ranks().assigned(stats);
+        var next = plugin.ranks().next(rank);
+        openConfigured(player, "ranked", "",
+                Placeholder.unparsed("player", player.getName()),
+                Placeholder.unparsed("rank", rank.tier().name()),
+                Placeholder.unparsed("rank_display", rank.displayName()),
+                Placeholder.unparsed("elo", String.valueOf(stats.elo())),
+                Placeholder.unparsed("next_rank", next.tier() == rank.tier() ? "-" : next.tier().name()),
+                Placeholder.unparsed("next_elo", String.valueOf(next.minimumElo())),
+                Placeholder.unparsed("progress", plugin.ranks().progressBar(stats.elo())),
+                Placeholder.unparsed("wins", String.valueOf(stats.wins())),
+                Placeholder.unparsed("losses", String.valueOf(stats.losses())),
+                Placeholder.unparsed("winrate", String.format(java.util.Locale.US, "%.1f", stats.winRate())),
+                Placeholder.unparsed("streak", String.valueOf(stats.streak())),
+                Placeholder.unparsed("season", plugin.ranks().seasonName()));
+    }
+
     public void openSimple(Player player) {
         FileConfiguration yaml = plugin.configs().menu("simple");
         if (yaml == null) {
@@ -189,7 +208,8 @@ public final class GuiManager {
             inventory.setItem(slot, new ItemBuilder(Material.IRON_SWORD)
                     .name("<white>" + match.playerOneName() + " <dark_gray>vs</dark_gray> <white>" + match.playerTwoName())
                     .lore(List.of(
-                            "<gray>Kit: <aqua>" + match.kit().displayNamePlain(),
+                            "<gray>Kit: <aqua>" + (match.kit() == null ? "Inventar propriu" : match.kit().displayNamePlain()),
+                            "<gray>Coada: <white>" + (match.ranked() ? "RANKED" : "UNRANKED"),
                             "<gray>Arena: <white>" + match.arena().name(),
                             "<gray>Timp: <white>" + match.remainingSeconds() + "s",
                             "",
@@ -434,6 +454,18 @@ public final class GuiManager {
                 plugin.preferences().toggleKeepInventory(player.getUniqueId());
                 openSimple(player);
             }
+            case "ranked-queue" -> {
+                player.closeInventory();
+                plugin.guis().openQueue(player, true);
+            }
+            case "unranked-queue" -> {
+                player.closeInventory();
+                plugin.guis().openQueue(player, false);
+            }
+            case "rematch" -> {
+                player.closeInventory();
+                plugin.matches().rematch(player);
+            }
             case "simple-announce" -> {
                 var prefs = plugin.preferences().get(player.getUniqueId());
                 prefs.announceQueue(!prefs.announceQueue());
@@ -504,6 +536,7 @@ public final class GuiManager {
             case "arenas" -> openArenas(player);
             case "spectate" -> openMatches(player);
             case "simple" -> openSimple(player);
+            case "ranked" -> openRanked(player);
             case "regions" -> openRegions(player);
             default -> plugin.messages().send(player, "gui-no-action");
         }
@@ -648,7 +681,9 @@ public final class GuiManager {
                 Placeholder.unparsed("stats_winrate", String.format(Locale.US, "%.1f", stats.winRate())),
                 Placeholder.unparsed("stats_streak", String.valueOf(stats.streak())),
                 Placeholder.unparsed("stats_best_streak", String.valueOf(stats.bestStreak())),
-                Placeholder.unparsed("stats_favorite", stats.favoriteKit())
+                Placeholder.unparsed("stats_favorite", stats.favoriteKit()),
+                Placeholder.unparsed("stats_rank", plugin.ranks() == null ? "BRONZE" : plugin.ranks().assigned(stats).tier().name()),
+                Placeholder.unparsed("stats_rank_display", plugin.ranks() == null ? "BRONZE" : plugin.ranks().assigned(stats).displayName())
         };
     }
 }

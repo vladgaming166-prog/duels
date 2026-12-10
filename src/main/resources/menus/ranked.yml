@@ -1,0 +1,101 @@
+title: "<gradient:#FFD54A:#FF9800><bold>RANKED</bold></gradient> <dark_gray>│</dark_gray> <white><player>"
+size: 54
+fillers: true
+border: true
+
+items:
+  rank:
+    slot: 4
+    material: NETHERITE_INGOT
+    glow: true
+    name: "<gradient:#FFD54A:#FF9800><bold><rank_display></bold></gradient>"
+    lore:
+      - "<gray>Rank curent: <white><rank>"
+      - "<gray>Elo: <white><elo>"
+      - "<gray>Urmatorul rank: <white><next_rank> <dark_gray>(<next_elo>)"
+      - "<gray>Progres: <white><progress>"
+      - "<gray>Sezon: <white><season>"
+  progress:
+    slot: 13
+    material: EXPERIENCE_BOTTLE
+    name: "<aqua><bold>Progres rank</bold></aqua>"
+    lore:
+      - "<white><progress>"
+      - "<gray>Elo necesar: <white><next_elo>"
+  wins:
+    slot: 20
+    material: LIME_DYE
+    name: "<green><bold>Victorii</bold></green>"
+    lore:
+      - "<white><wins>"
+    action: "open:recent"
+  losses:
+    slot: 21
+    material: RED_DYE
+    name: "<red><bold>Infrangeri</bold></red>"
+    lore:
+      - "<white><losses>"
+    action: "open:recent"
+  winrate:
+    slot: 22
+    material: BOOK
+    name: "<yellow><bold>Winrate</bold></yellow>"
+    lore:
+      - "<white><winrate>%"
+  streak:
+    slot: 23
+    material: BLAZE_POWDER
+    name: "<gold><bold>Win streak</bold></gold>"
+    lore:
+      - "<white><streak>"
+  history:
+    slot: 24
+    material: WRITABLE_BOOK
+    name: "<gradient:#FFAB91:#E64A19><bold>Istoric meciuri</bold></gradient>"
+    lore:
+      - "<gray>Ultimele dueluri ranked si unranked."
+      - ""
+      - "<green>Click pentru istoric"
+    action: "open:recent"
+  ranked-queue:
+    slot: 29
+    material: NETHER_STAR
+    glow: true
+    name: "<gradient:#FFD54A:#FF9800><bold>Coada RANKED</bold></gradient>"
+    lore:
+      - "<gray>Matchmaking pe Elo."
+      - "<gray>Castigi si pierzi rating."
+      - ""
+      - "<green>Click pentru a alege kitul"
+    action: "ranked-queue"
+  unranked-queue:
+    slot: 31
+    material: ENDER_EYE
+    name: "<gradient:#00FF88:#00AA55><bold>Coada UNRANKED</bold></gradient>"
+    lore:
+      - "<gray>Fara Elo, fara rank."
+      - "<gray>Aceleasi kituri si arene."
+      - ""
+      - "<green>Click pentru a alege kitul"
+    action: "unranked-queue"
+  leaderboard:
+    slot: 33
+    material: GOLDEN_HELMET
+    name: "<gradient:#FFD54A:#F57F17><bold>Clasament ranked</bold></gradient>"
+    lore:
+      - "<gray>Top Elo din sezonul curent."
+      - ""
+      - "<green>Click pentru clasament"
+    action: "open:leaderboard:elo"
+  rematch:
+    slot: 40
+    material: IRON_SWORD
+    name: "<white><bold>Rematch</bold></white>"
+    lore:
+      - "<gray>Reia ultimul duel daca oferta este activa."
+    action: "rematch"
+  back:
+    slot: 49
+    material: ARROW
+    name: "<gray>Inapoi"
+    action: "open:main"

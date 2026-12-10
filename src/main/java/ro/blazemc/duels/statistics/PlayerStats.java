@@ -22,6 +22,14 @@ public final class PlayerStats {
     private int streak;
     private int bestStreak;
     private int elo;
+    private int rankedWins;
+    private int rankedLosses;
+    private int unrankedWins;
+    private int unrankedLosses;
+    private int lossStreak;
+    private int placementsLeft = 5;
+    private String previousRank = "bronze";
+    private String currentRank = "bronze";
     private String favoriteKit = "-";
     private final Map<String, KitStat> kitStats = new HashMap<>();
     private volatile boolean dirty;
@@ -33,23 +41,49 @@ public final class PlayerStats {
     }
 
     public synchronized void recordWin(String kitId, int newElo) {
+        recordWin(kitId, newElo, true);
+    }
+
+    public synchronized void recordWin(String kitId, int newElo, boolean ranked) {
         wins++;
         matches++;
         kills++;
         streak++;
+        lossStreak = 0;
         bestStreak = Math.max(bestStreak, streak);
         this.elo = newElo;
+        if (ranked) {
+            rankedWins++;
+            if (placementsLeft > 0) {
+                placementsLeft--;
+            }
+        } else {
+            unrankedWins++;
+        }
         kit(kitId).wins++;
         refreshFavorite();
         dirty = true;
     }
 
     public synchronized void recordLoss(String kitId, int newElo) {
+        recordLoss(kitId, newElo, true);
+    }
+
+    public synchronized void recordLoss(String kitId, int newElo, boolean ranked) {
         losses++;
         matches++;
         deaths++;
         streak = 0;
+        lossStreak++;
         this.elo = newElo;
+        if (ranked) {
+            rankedLosses++;
+            if (placementsLeft > 0) {
+                placementsLeft--;
+            }
+        } else {
+            unrankedLosses++;
+        }
         kit(kitId).losses++;
         refreshFavorite();
         dirty = true;
@@ -180,6 +214,73 @@ public final class PlayerStats {
 
     public void elo(int elo) {
         this.elo = elo;
+        dirty = true;
+    }
+
+    public int rankedWins() {
+        return rankedWins;
+    }
+
+    public void rankedWins(int rankedWins) {
+        this.rankedWins = rankedWins;
+    }
+
+    public int rankedLosses() {
+        return rankedLosses;
+    }
+
+    public void rankedLosses(int rankedLosses) {
+        this.rankedLosses = rankedLosses;
+    }
+
+    public int unrankedWins() {
+        return unrankedWins;
+    }
+
+    public void unrankedWins(int unrankedWins) {
+        this.unrankedWins = unrankedWins;
+    }
+
+    public int unrankedLosses() {
+        return unrankedLosses;
+    }
+
+    public void unrankedLosses(int unrankedLosses) {
+        this.unrankedLosses = unrankedLosses;
+    }
+
+    public int lossStreak() {
+        return lossStreak;
+    }
+
+    public void lossStreak(int lossStreak) {
+        this.lossStreak = lossStreak;
+    }
+
+    public int placementsLeft() {
+        return placementsLeft;
+    }
+
+    public void placementsLeft(int placementsLeft) {
+        this.placementsLeft = placementsLeft;
+        dirty = true;
+    }
+
+    public String previousRank() {
+        return previousRank;
+    }
+
+    public void previousRank(String previousRank) {
+        this.previousRank = previousRank == null ? "bronze" : previousRank;
+        dirty = true;
+    }
+
+    public String currentRank() {
+        return currentRank == null || currentRank.isBlank() ? "bronze" : currentRank;
+    }
+
+    public void currentRank(String currentRank) {
+        this.currentRank = currentRank == null || currentRank.isBlank() ? "bronze" : currentRank;
         dirty = true;
     }
 

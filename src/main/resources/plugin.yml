@@ -13,13 +13,14 @@ softdepend:
   - Vault
   - WorldGuard
   - ItemsAdder
+  - TAB
   - Multiverse-Core
   - MultiWorld
 
 commands:
   duels:
     description: Meniul principal DUELS, matchmaking, statistici si administrare.
-    usage: /duels [queue|stats|challenge|accept|deny|leave|spectate|kit|admin]
+    usage: /duels [queue|stats|challenge|accept|deny|leave|spectate|kit|ranked|rematch|admin]
     aliases: [duel, dueluri]
     permission: duels.use
     permission-message: ""
@@ -60,6 +61,12 @@ permissions:
     default: true
   duels.kit:
     description: Permite deschiderea meniului de kituri.
+    default: true
+  duels.ranked:
+    description: Permite deschiderea profilului ranked.
+    default: true
+  duels.rematch:
+    description: Permite cererea de rematch.
     default: true
   duels.simplemenu:
     description: Acces la /simpleduelmenu.

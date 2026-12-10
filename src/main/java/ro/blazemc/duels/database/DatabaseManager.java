@@ -111,6 +111,31 @@ public final class DatabaseManager {
                     announce_queue TINYINT NOT NULL DEFAULT 1
                 )
                 """);
+        executeUpdate("""
+                CREATE TABLE IF NOT EXISTS duels_ranked (
+                    uuid VARCHAR(36) PRIMARY KEY,
+                    ranked_wins INT NOT NULL DEFAULT 0,
+                    ranked_losses INT NOT NULL DEFAULT 0,
+                    unranked_wins INT NOT NULL DEFAULT 0,
+                    unranked_losses INT NOT NULL DEFAULT 0,
+                    loss_streak INT NOT NULL DEFAULT 0,
+                    placements_left INT NOT NULL DEFAULT 5,
+                    previous_rank VARCHAR(32) NOT NULL DEFAULT 'bronze',
+                    current_rank VARCHAR(32) NOT NULL DEFAULT 'bronze',
+                    season_id INT NOT NULL DEFAULT 1
+                )
+                """);
+        executeUpdate("""
+                CREATE TABLE IF NOT EXISTS duels_season_ranks (
+                    uuid VARCHAR(36) NOT NULL,
+                    season_id INT NOT NULL,
+                    rank VARCHAR(32) NOT NULL,
+                    elo INT NOT NULL,
+                    PRIMARY KEY (uuid, season_id)
+                )
+                """);
+        addColumnQuietly("duels_ranked", "current_rank", "VARCHAR(32) NOT NULL DEFAULT 'bronze'");
+        addColumnQuietly("duels_prefs", "announce_own", "TINYINT NOT NULL DEFAULT 1");
         executeUpdate("CREATE INDEX IF NOT EXISTS idx_duels_history_winner ON duels_history (winner, ended_at)");
         executeUpdate("CREATE INDEX IF NOT EXISTS idx_duels_history_loser ON duels_history (loser, ended_at)");
         executeUpdate("CREATE INDEX IF NOT EXISTS idx_duels_backups_player ON duels_backups (player_uuid)");
@@ -118,6 +143,14 @@ public final class DatabaseManager {
 
     public Connection connection() throws SQLException {
         return dataSource.getConnection();
+    }
+
+    private void addColumnQuietly(String table, String column, String definition) {
+        try (Connection connection = connection(); Statement statement = connection.createStatement()) {
+            statement.executeUpdate("ALTER TABLE " + table + " ADD COLUMN " + column + " " + definition);
+        } catch (SQLException ignored) {
+            // column already exists on upgraded databases
+        }
     }
 
     public void executeUpdate(String sql, Object... params) {

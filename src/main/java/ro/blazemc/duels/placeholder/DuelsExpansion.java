@@ -8,6 +8,7 @@ import ro.blazemc.duels.DuelsPlugin;
 import ro.blazemc.duels.kit.Kit;
 import ro.blazemc.duels.match.Match;
 import ro.blazemc.duels.queue.QueueEntry;
+import ro.blazemc.duels.rank.RankDefinition;
 import ro.blazemc.duels.statistics.PlayerStats;
 
 import java.util.Locale;
@@ -45,16 +46,26 @@ public final class DuelsExpansion extends PlaceholderExpansion {
             return "";
         }
         PlayerStats stats = plugin.stats().cached(player.getUniqueId());
+        if (stats == null) {
+            stats = plugin.stats().cachedOrDefault(player.getUniqueId(), player.getName());
+        }
         Match match = plugin.matches().byPlayer(player.getUniqueId());
         QueueEntry queue = plugin.queues().entry(player.getUniqueId());
+        RankDefinition rank = plugin.ranks() == null ? null : plugin.ranks().assigned(stats);
+        RankDefinition next = rank == null || plugin.ranks() == null ? null : plugin.ranks().next(rank);
         return switch (params.toLowerCase(Locale.ROOT)) {
-            case "wins" -> String.valueOf(stats == null ? 0 : stats.wins());
-            case "losses" -> String.valueOf(stats == null ? 0 : stats.losses());
-            case "matches" -> String.valueOf(stats == null ? 0 : stats.matches());
-            case "winrate" -> stats == null ? "0.0" : String.format(Locale.US, "%.1f", stats.winRate());
-            case "elo" -> String.valueOf(stats == null ? plugin.settings().startingElo() : stats.elo());
-            case "streak" -> String.valueOf(stats == null ? 0 : stats.streak());
-            case "best_streak" -> String.valueOf(stats == null ? 0 : stats.bestStreak());
+            case "wins" -> String.valueOf(stats.wins());
+            case "losses" -> String.valueOf(stats.losses());
+            case "matches" -> String.valueOf(stats.matches());
+            case "winrate" -> String.format(Locale.US, "%.1f", stats.winRate());
+            case "elo" -> String.valueOf(stats.elo());
+            case "streak" -> String.valueOf(stats.streak());
+            case "best_streak" -> String.valueOf(stats.bestStreak());
+            case "rank" -> rank == null ? "BRONZE" : rank.tier().name();
+            case "rank_display" -> rank == null ? "BRONZE" : rank.displayName();
+            case "rank_color" -> rank == null ? "#CD7F32" : rank.color();
+            case "rank_progress" -> plugin.ranks() == null ? "0" : String.valueOf(plugin.ranks().progressPercent(stats.elo()));
+            case "next_rank" -> next == null || next.tier() == rank.tier() ? "-" : next.tier().name();
             case "queue" -> {
                 if (queue == null) {
                     yield "none";
@@ -62,7 +73,12 @@ public final class DuelsExpansion extends PlaceholderExpansion {
                 Kit kit = plugin.kits().get(queue.kitId());
                 yield kit == null ? queue.kitId() : kit.displayNamePlain();
             }
-            case "kit" -> match == null ? (queue == null ? "none" : queue.kitId()) : match.kit().displayNamePlain();
+            case "kit" -> {
+                if (match != null && match.kit() != null) {
+                    yield match.kit().displayNamePlain();
+                }
+                yield queue == null ? "none" : queue.kitId();
+            }
             case "opponent" -> {
                 if (match == null) {
                     yield "none";
@@ -71,6 +87,8 @@ public final class DuelsExpansion extends PlaceholderExpansion {
                 yield opponent == null ? "none" : opponent.getName();
             }
             case "in_match" -> match == null ? "false" : "true";
+            case "mode" -> match == null ? (queue == null ? "none" : (queue.ranked() ? "RANKED" : "UNRANKED"))
+                    : (match.ranked() ? "RANKED" : "UNRANKED");
             default -> "";
         };
     }

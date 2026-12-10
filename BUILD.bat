@@ -45,8 +45,8 @@ if not exist "dist" mkdir dist
 del /q dist\DUELS-*.jar 2>nul
 
 echo [4/4] Copiere JAR final...
-if exist "target\DUELS-1.0.0.jar" (
-    copy /Y "target\DUELS-1.0.0.jar" "dist\DUELS-1.0.0.jar" >nul
+if exist "target\DUELS-1.2.0.jar" (
+    copy /Y "target\DUELS-1.2.0.jar" "dist\DUELS-1.2.0.jar" >nul
 ) else (
     echo [EROARE] JAR-ul final nu a fost gasit in target\.
     exit /b 1
@@ -55,6 +55,6 @@ if exist "target\DUELS-1.0.0.jar" (
 echo.
 echo ============================================
 echo   Build reusit
-echo   JAR: dist\DUELS-1.0.0.jar
+echo   JAR: dist\DUELS-1.2.0.jar
 echo ============================================
 exit /b 0

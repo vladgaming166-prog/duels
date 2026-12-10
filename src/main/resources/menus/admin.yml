@@ -38,6 +38,32 @@ items:
     material: IRON_SWORD
     name: "<white><bold>Meciuri active</bold></white>"
     action: "open:matches"
+  queues:
+    slot: 25
+    material: COMPASS
+    name: "<aqua><bold>Cozi</bold></aqua>"
+    lore:
+      - "<gray>Vezi cine asteapta matchmaking."
+    action: "command:duels admin queues"
+  instances:
+    slot: 29
+    material: ENDER_PEARL
+    name: "<light_purple><bold>Instante / lobby</bold></light_purple>"
+    lore:
+      - "<gray>Verifica lumea template si lobby-ul."
+    action: "command:duels admin lobbycheck"
+  recovery:
+    slot: 31
+    material: CHEST
+    name: "<gold><bold>Recovery inventar</bold></gold>"
+    lore:
+      - "<gray>Sesiuni de backup active."
+    action: "command:duels admin recovery"
+  regions:
+    slot: 33
+    material: GOLDEN_AXE
+    name: "<yellow><bold>Regiuni</bold></yellow>"
+    action: "open:regions"
   back:
     slot: 40
     material: ARROW

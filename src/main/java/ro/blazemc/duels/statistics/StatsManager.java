@@ -62,6 +62,7 @@ public final class StatsManager {
                         insert(stats);
                     }
                     stats.name(name);
+                    loadRanked(connection, stats);
                     return stats;
                 }
             }
@@ -106,6 +107,70 @@ public final class StatsManager {
             }
         });
         stats.clearDirty();
+        saveRanked(stats);
+    }
+
+    private void loadRanked(java.sql.Connection connection, PlayerStats stats) throws java.sql.SQLException {
+        try (PreparedStatement statement = connection.prepareStatement("SELECT * FROM duels_ranked WHERE uuid = ?")) {
+            statement.setString(1, stats.uuid().toString());
+            try (ResultSet set = statement.executeQuery()) {
+                if (!set.next()) {
+                    stats.placementsLeft(plugin.settings().placementMatches());
+                    return;
+                }
+                stats.rankedWins(set.getInt("ranked_wins"));
+                stats.rankedLosses(set.getInt("ranked_losses"));
+                stats.unrankedWins(set.getInt("unranked_wins"));
+                stats.unrankedLosses(set.getInt("unranked_losses"));
+                stats.lossStreak(set.getInt("loss_streak"));
+                stats.placementsLeft(set.getInt("placements_left"));
+                stats.previousRank(set.getString("previous_rank"));
+                try {
+                    String current = set.getString("current_rank");
+                    stats.currentRank(current == null || current.isBlank() ? stats.previousRank() : current);
+                } catch (java.sql.SQLException ignored) {
+                    stats.currentRank(stats.previousRank());
+                }
+            }
+        }
+    }
+
+    private void saveRanked(PlayerStats stats) {
+        plugin.database().runAsync(connection -> {
+            String sql;
+            if (plugin.database().sqlite()) {
+                sql = """
+                        INSERT INTO duels_ranked (uuid, ranked_wins, ranked_losses, unranked_wins, unranked_losses, loss_streak, placements_left, previous_rank, current_rank, season_id)
+                        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                        ON CONFLICT(uuid) DO UPDATE SET ranked_wins = excluded.ranked_wins, ranked_losses = excluded.ranked_losses,
+                            unranked_wins = excluded.unranked_wins, unranked_losses = excluded.unranked_losses,
+                            loss_streak = excluded.loss_streak, placements_left = excluded.placements_left,
+                            previous_rank = excluded.previous_rank, current_rank = excluded.current_rank, season_id = excluded.season_id
+                        """;
+            } else {
+                sql = """
+                        INSERT INTO duels_ranked (uuid, ranked_wins, ranked_losses, unranked_wins, unranked_losses, loss_streak, placements_left, previous_rank, current_rank, season_id)
+                        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                        ON DUPLICATE KEY UPDATE ranked_wins = VALUES(ranked_wins), ranked_losses = VALUES(ranked_losses),
+                            unranked_wins = VALUES(unranked_wins), unranked_losses = VALUES(unranked_losses),
+                            loss_streak = VALUES(loss_streak), placements_left = VALUES(placements_left),
+                            previous_rank = VALUES(previous_rank), current_rank = VALUES(current_rank), season_id = VALUES(season_id)
+                        """;
+            }
+            try (PreparedStatement statement = connection.prepareStatement(sql)) {
+                statement.setString(1, stats.uuid().toString());
+                statement.setInt(2, stats.rankedWins());
+                statement.setInt(3, stats.rankedLosses());
+                statement.setInt(4, stats.unrankedWins());
+                statement.setInt(5, stats.unrankedLosses());
+                statement.setInt(6, stats.lossStreak());
+                statement.setInt(7, stats.placementsLeft());
+                statement.setString(8, stats.previousRank());
+                statement.setString(9, stats.currentRank());
+                statement.setInt(10, plugin.ranks() == null ? 1 : plugin.ranks().seasonId());
+                statement.executeUpdate();
+            }
+        });
     }
 
     private void insert(PlayerStats stats) {

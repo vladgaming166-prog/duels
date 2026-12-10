@@ -32,6 +32,7 @@ public final class Kit {
     private boolean queueEnabled = true;
     private boolean ranked = true;
     private boolean unranked = true;
+    private boolean allowBlockBreak = false;
     private int countdown = 5;
     private double startingHealth = 20.0;
     private int startingHunger = 20;
@@ -58,6 +59,7 @@ public final class Kit {
         kit.queueEnabled = yaml.getBoolean("queue-enabled", true);
         kit.ranked = yaml.getBoolean("ranked", true);
         kit.unranked = yaml.getBoolean("unranked", true);
+        kit.allowBlockBreak = yaml.getBoolean("allow-block-break", false);
         kit.countdown = yaml.getInt("countdown", 5);
         kit.startingHealth = yaml.getDouble("starting-health", 20.0);
         kit.startingHunger = yaml.getInt("starting-hunger", 20);
@@ -116,6 +118,7 @@ public final class Kit {
         yaml.set("queue-enabled", queueEnabled);
         yaml.set("ranked", ranked);
         yaml.set("unranked", unranked);
+        yaml.set("allow-block-break", allowBlockBreak);
         yaml.set("countdown", countdown);
         yaml.set("starting-health", startingHealth);
         yaml.set("starting-hunger", startingHunger);
@@ -306,6 +309,10 @@ public final class Kit {
 
     public void unranked(boolean unranked) {
         this.unranked = unranked;
+    }
+
+    public boolean allowBlockBreak() {
+        return allowBlockBreak;
     }
 
     public int countdown() {

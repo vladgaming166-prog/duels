@@ -23,6 +23,12 @@ public final class EloService {
         if (!ranked) {
             return new Result(winnerBefore, winnerBefore, loserBefore, loserBefore, false);
         }
+        boolean placement = winner.placementsLeft() > 0 || loser.placementsLeft() > 0;
+        if (placement && plugin.settings().placementMatches() > 0 && (winner.placementsLeft() > 0 && loser.placementsLeft() > 0)) {
+            remember(winner.uuid(), loser.uuid());
+            remember(loser.uuid(), winner.uuid());
+            return new Result(winnerBefore, winnerBefore, loserBefore, loserBefore, false);
+        }
         boolean reduced = plugin.settings().antiAbuseEnabled() && repeated(winner.uuid(), loser.uuid());
         double winnerExpected = expected(winnerBefore, loserBefore);
         double loserExpected = expected(loserBefore, winnerBefore);

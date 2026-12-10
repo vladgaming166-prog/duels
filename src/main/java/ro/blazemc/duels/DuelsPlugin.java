@@ -16,11 +16,16 @@ import ro.blazemc.duels.hook.HookManager;
 import ro.blazemc.duels.instance.InstanceManager;
 import ro.blazemc.duels.inventory.InventoryBackupManager;
 import ro.blazemc.duels.kit.KitManager;
+import ro.blazemc.duels.listener.ArenaProtectionListener;
 import ro.blazemc.duels.listener.ConnectionListener;
 import ro.blazemc.duels.listener.GuiListener;
 import ro.blazemc.duels.listener.MatchListener;
 import ro.blazemc.duels.listener.ProtectionListener;
+import ro.blazemc.duels.listener.RankDisplayListener;
 import ro.blazemc.duels.listener.RegionPvpListener;
+import ro.blazemc.duels.rank.RankDisplayService;
+import ro.blazemc.duels.rank.RankManager;
+import ro.blazemc.duels.scoreboard.DuelsScoreboard;
 import ro.blazemc.duels.match.MatchManager;
 import ro.blazemc.duels.preference.PreferenceStore;
 import ro.blazemc.duels.queue.AnnouncementManager;
@@ -53,6 +58,9 @@ public final class DuelsPlugin extends JavaPlugin {
     private GuiManager guis;
     private HookManager hooks;
     private WandListener wand;
+    private RankManager ranks;
+    private RankDisplayService ranksDisplay;
+    private DuelsScoreboard scoreboards;
 
     public static DuelsPlugin get() {
         return instance;
@@ -82,6 +90,9 @@ public final class DuelsPlugin extends JavaPlugin {
         stats = new StatsManager(this);
         stats.start();
         elo = new EloService(this);
+        ranks = new RankManager(this);
+        ranksDisplay = new RankDisplayService(this);
+        scoreboards = new DuelsScoreboard(this);
         matches = new MatchManager(this);
         matches.startTicker();
         queues = new QueueManager(this);
@@ -95,12 +106,15 @@ public final class DuelsPlugin extends JavaPlugin {
         hooks.setup();
         wand = new WandListener(this);
         instances.start();
+        scoreboards.start();
 
         getServer().getPluginManager().registerEvents(new ConnectionListener(this), this);
         getServer().getPluginManager().registerEvents(new MatchListener(this), this);
         getServer().getPluginManager().registerEvents(new ProtectionListener(this), this);
+        getServer().getPluginManager().registerEvents(new ArenaProtectionListener(this), this);
         getServer().getPluginManager().registerEvents(new GuiListener(this), this);
         getServer().getPluginManager().registerEvents(new RegionPvpListener(this), this);
+        getServer().getPluginManager().registerEvents(new RankDisplayListener(this), this);
         getServer().getPluginManager().registerEvents(wand, this);
 
         DuelsCommand command = new DuelsCommand(this);
@@ -136,6 +150,12 @@ public final class DuelsPlugin extends JavaPlugin {
         if (spectators != null) {
             spectators.shutdown();
         }
+        if (scoreboards != null) {
+            scoreboards.shutdown();
+        }
+        if (ranksDisplay != null) {
+            ranksDisplay.shutdown();
+        }
         if (instances != null) {
             instances.shutdown();
         }
@@ -159,6 +179,24 @@ public final class DuelsPlugin extends JavaPlugin {
         if (regions != null) {
             regions.load();
         }
+        if (ranks != null) {
+            ranks.reload();
+        }
+        if (ranksDisplay != null) {
+            ranksDisplay.refreshAll();
+        }
+    }
+
+    public RankManager ranks() {
+        return ranks;
+    }
+
+    public RankDisplayService ranksDisplay() {
+        return ranksDisplay;
+    }
+
+    public DuelsScoreboard scoreboards() {
+        return scoreboards;
     }
 
     public ConfigManager configs() {

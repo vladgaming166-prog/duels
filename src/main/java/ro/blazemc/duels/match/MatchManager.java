@@ -21,6 +21,7 @@ import ro.blazemc.duels.kit.Kit;
 import ro.blazemc.duels.session.PlayerState;
 import ro.blazemc.duels.statistics.MatchRecord;
 import ro.blazemc.duels.statistics.PlayerStats;
+import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
 import ro.blazemc.duels.util.Sounds;
 import ro.blazemc.duels.util.Tasks;
 
@@ -244,8 +245,9 @@ public final class MatchManager {
                 return;
             }
             int left = match.countdownLeft();
-            plugin.messages().title(one, "match-countdown-title", "match-countdown-subtitle", Messages.p("count", String.valueOf(left)), Messages.p("player", one.getName()));
-            plugin.messages().title(two, "match-countdown-title", "match-countdown-subtitle", Messages.p("count", String.valueOf(left)), Messages.p("player", two.getName()));
+            TagResolver mode = Messages.p("mode", match.ranked() ? "RANKED" : "UNRANKED");
+            plugin.messages().title(one, "match-countdown-title", "match-countdown-subtitle", Messages.p("count", String.valueOf(left)), Messages.p("player", one.getName()), mode);
+            plugin.messages().title(two, "match-countdown-title", "match-countdown-subtitle", Messages.p("count", String.valueOf(left)), Messages.p("player", two.getName()), mode);
             Sounds.play(one, plugin.settings().sound("countdown"));
             Sounds.play(two, plugin.settings().sound("countdown"));
             if (left <= 1) {
@@ -284,12 +286,18 @@ public final class MatchManager {
         Player two = match.playerTwo();
         if (one != null) {
             unfreeze(one);
-            plugin.messages().title(one, "match-start-title", "match-start-subtitle", Messages.p("player", one.getName()));
+            plugin.messages().title(one, "match-start-title", "match-start-subtitle",
+                    Messages.p("player", one.getName()),
+                    Messages.p("mode", match.ranked() ? "RANKED" : "UNRANKED"),
+                    Messages.p("opponent", two == null ? "?" : two.getName()));
             Sounds.play(one, plugin.settings().sound("match-start"));
         }
         if (two != null) {
             unfreeze(two);
-            plugin.messages().title(two, "match-start-title", "match-start-subtitle", Messages.p("player", two.getName()));
+            plugin.messages().title(two, "match-start-title", "match-start-subtitle",
+                    Messages.p("player", two.getName()),
+                    Messages.p("mode", match.ranked() ? "RANKED" : "UNRANKED"),
+                    Messages.p("opponent", one == null ? "?" : one.getName()));
             Sounds.play(two, plugin.settings().sound("match-start"));
         }
     }
@@ -405,9 +413,22 @@ public final class MatchManager {
             winStats.recordDraw(kitId);
             loseStats.recordDraw(kitId);
         } else {
-            winStats.recordWin(kitId, elo.winnerAfter());
-            loseStats.recordLoss(kitId, elo.loserAfter());
+            winStats.recordWin(kitId, elo.winnerAfter(), match.ranked());
+            int loserElo = elo.loserAfter();
+            if (match.ranked() && (loser == null || !loser.isOnline())) {
+                loserElo = Math.max(plugin.settings().minElo(), loserElo - plugin.settings().rankedQuitPenalty());
+            }
+            loseStats.recordLoss(kitId, loserElo, match.ranked());
             plugin.hooks().reward(winner);
+            if (match.ranked() && plugin.ranks() != null && winStats.streak() > 1) {
+                plugin.ranks().maybeStreakReward(winner, winStats.streak());
+            }
+            if (match.ranked() && plugin.ranks() != null) {
+                plugin.ranks().applyRankChange(winner, elo.winnerBefore(), elo.winnerAfter());
+                if (loser != null) {
+                    plugin.ranks().applyRankChange(loser, elo.loserBefore(), loserElo);
+                }
+            }
         }
         plugin.stats().saveMysqlCompatible(winStats);
         plugin.stats().saveMysqlCompatible(loseStats);
@@ -436,33 +457,42 @@ public final class MatchManager {
         match.state(MatchState.RESTORING);
         plugin.spectators().stopAll(match);
         hideBoss(match);
+        if (plugin.scoreboards() != null) {
+            plugin.scoreboards().clear(match.playerOneId());
+            plugin.scoreboards().clear(match.playerTwoId());
+        }
         Player one = match.playerOne();
         Player two = match.playerTwo();
-        restoreAndLobby(match, one);
-        restoreAndLobby(match, two);
-        DuelInstance instance = match.instance();
-        if (instance != null && plugin.instances() != null) {
-            plugin.instances().release(instance);
-        } else {
-            plugin.arenas().release(match.arena(), match.id());
-        }
-        byPlayer.remove(match.playerOneId());
-        byPlayer.remove(match.playerTwoId());
-        plugin.sessions().clear(match.playerOneId());
-        plugin.sessions().clear(match.playerTwoId());
-        match.state(MatchState.CLOSED);
-        matches.remove(match.id());
-        if (drawStatsApplied) {
-            PlayerStats statsOne = plugin.stats().cachedOrDefault(match.playerOneId(), match.playerOneName());
-            PlayerStats statsTwo = plugin.stats().cachedOrDefault(match.playerTwoId(), match.playerTwoName());
-            statsOne.recordDraw(match.kitId());
-            statsTwo.recordDraw(match.kitId());
-            plugin.stats().saveMysqlCompatible(statsOne);
-            plugin.stats().saveMysqlCompatible(statsTwo);
-        }
+        restoreInventory(match, one);
+        restoreInventory(match, two);
+        java.util.concurrent.CompletableFuture<Void> teleportOne = teleportToLobby(match, one);
+        java.util.concurrent.CompletableFuture<Void> teleportTwo = teleportToLobby(match, two);
+        java.util.concurrent.CompletableFuture.allOf(teleportOne, teleportTwo).thenRun(() -> Tasks.sync(() -> {
+            DuelInstance instance = match.instance();
+            if (instance != null && plugin.instances() != null) {
+                plugin.instances().release(instance);
+            } else {
+                plugin.arenas().release(match.arena(), match.id());
+            }
+            byPlayer.remove(match.playerOneId());
+            byPlayer.remove(match.playerTwoId());
+            plugin.sessions().clear(match.playerOneId());
+            plugin.sessions().clear(match.playerTwoId());
+            match.state(MatchState.CLOSED);
+            matches.remove(match.id());
+            if (drawStatsApplied) {
+                PlayerStats statsOne = plugin.stats().cachedOrDefault(match.playerOneId(), match.playerOneName());
+                PlayerStats statsTwo = plugin.stats().cachedOrDefault(match.playerTwoId(), match.playerTwoName());
+                statsOne.recordDraw(match.kitId());
+                statsTwo.recordDraw(match.kitId());
+                plugin.stats().saveMysqlCompatible(statsOne);
+                plugin.stats().saveMysqlCompatible(statsTwo);
+            }
+            offerRematch(match);
+        }));
     }
 
-    private void restoreAndLobby(Match match, Player player) {
+    private void restoreInventory(Match match, Player player) {
         if (player == null) {
             return;
         }
@@ -470,13 +500,9 @@ public final class MatchManager {
             player.spigot().respawn();
         }
         unfreeze(player);
-        Location original = null;
         InventorySnapshot snapshot = plugin.backups().snapshot(player.getUniqueId());
-        if (snapshot != null) {
-            original = snapshot.location();
-        }
         boolean restore = snapshot == null || InventoryPolicy.shouldRestore(
-                match.ownInventory() || (snapshot != null && snapshot.ownInventory()),
+                match.ownInventory() || snapshot.ownInventory(),
                 snapshot == null ? match.keepInventory(player.getUniqueId()) : snapshot.keepInventory(),
                 snapshot != null && snapshot.consumed()
         );
@@ -485,24 +511,86 @@ public final class MatchManager {
         } else {
             plugin.backups().consumeWithoutRestore(player.getUniqueId());
         }
-        Location lobby = plugin.settings().useOriginalLocation() && original != null
+    }
+
+    private java.util.concurrent.CompletableFuture<Void> teleportToLobby(Match match, Player player) {
+        if (player == null || !player.isOnline()) {
+            return java.util.concurrent.CompletableFuture.completedFuture(null);
+        }
+        InventorySnapshot snapshot = plugin.backups().snapshot(player.getUniqueId());
+        Location original = snapshot == null ? null : snapshot.location();
+        Location lobby = plugin.settings().useOriginalLocation() && original != null && original.getWorld() != null
                 ? original
                 : plugin.settings().lobby();
-        if (lobby == null) {
-            lobby = player.getWorld().getSpawnLocation();
+        if (lobby == null || lobby.getWorld() == null) {
+            plugin.getLogger().severe("[TELEPORT] Lobby invalid pentru " + player.getName()
+                    + " configuredWorld=" + plugin.settings().configuredLobbyWorld()
+                    + " lobby=" + (lobby == null ? "null" : "world-unloaded")
+                    + " match=" + match.id());
+            if (original != null && original.getWorld() != null) {
+                lobby = original;
+                plugin.getLogger().warning("[TELEPORT] Se foloseste locatia originala salvata in backup pentru " + player.getName());
+            }
         }
-        Location destination = lobby;
-        Runnable teleport = () -> {
-            if (player.isOnline()) {
-                player.teleportAsync(destination);
+        if (lobby == null || lobby.getWorld() == null) {
+            plugin.getLogger().severe("[TELEPORT] Nicio destinatie valida pentru " + player.getName() + ". Jucatorul ramane pe loc.");
+            return java.util.concurrent.CompletableFuture.completedFuture(null);
+        }
+        Location destination = lobby.clone();
+        plugin.getLogger().info("[TELEPORT] " + player.getName() + " -> " + destination.getWorld().getName()
+                + " " + destination.getBlockX() + "," + destination.getBlockY() + "," + destination.getBlockZ());
+        return player.teleportAsync(destination).thenAccept(ok -> {
+            if (!ok) {
+                plugin.getLogger().severe("[TELEPORT] teleportAsync a esuat pentru " + player.getName()
+                        + " destinatie=" + destination.getWorld().getName());
+            } else {
                 player.setGameMode(GameMode.SURVIVAL);
             }
-        };
-        if (match.instance() != null) {
-            teleport.run();
-        } else {
-            Tasks.later(teleport, 2L);
+        }).exceptionally(ex -> {
+            plugin.getLogger().log(java.util.logging.Level.SEVERE, "[TELEPORT] exceptie pentru " + player.getName(), ex);
+            return null;
+        });
+    }
+
+    private final Map<UUID, RematchOffer> rematches = new ConcurrentHashMap<>();
+
+    private void offerRematch(Match match) {
+        if (match.kit() == null) {
+            return;
         }
+        long expires = System.currentTimeMillis() + plugin.settings().rematchSeconds() * 1000L;
+        rematches.put(match.playerOneId(), new RematchOffer(match.playerTwoId(), match.kitId(), match.ranked(), expires));
+        rematches.put(match.playerTwoId(), new RematchOffer(match.playerOneId(), match.kitId(), match.ranked(), expires));
+        Player one = Bukkit.getPlayer(match.playerOneId());
+        Player two = Bukkit.getPlayer(match.playerTwoId());
+        if (one != null) {
+            plugin.messages().send(one, "rematch-offer", Messages.p("player", match.playerTwoName()));
+        }
+        if (two != null) {
+            plugin.messages().send(two, "rematch-offer", Messages.p("player", match.playerOneName()));
+        }
+    }
+
+    public boolean rematch(Player player) {
+        RematchOffer offer = rematches.remove(player.getUniqueId());
+        if (offer == null || offer.expires < System.currentTimeMillis()) {
+            plugin.messages().send(player, "rematch-expired");
+            return false;
+        }
+        Player opponent = Bukkit.getPlayer(offer.opponent);
+        if (opponent == null) {
+            plugin.messages().send(player, "player-not-found", Messages.p("player", "adversar"));
+            return false;
+        }
+        rematches.remove(opponent.getUniqueId());
+        Kit kit = plugin.kits().get(offer.kitId);
+        if (kit == null) {
+            return plugin.matches().startOwnInventory(player, opponent);
+        }
+        return plugin.matches().startMatch(player, opponent, kit, offer.ranked);
+    }
+
+    private record RematchOffer(UUID opponent, String kitId, boolean ranked, long expires) {
     }
 
     public void abort(Match match, String reason) {

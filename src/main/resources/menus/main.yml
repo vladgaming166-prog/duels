@@ -89,6 +89,16 @@ items:
       - ""
       - "<green>Click pentru istoric"
     action: "open:recent"
+  ranked:
+    slot: 38
+    material: NETHERITE_INGOT
+    glow: true
+    name: "<gradient:#FFD54A:#FF9800><bold>Profil ranked</bold></gradient>"
+    lore:
+      - "<gray>Rank, Elo, progres si cozi"
+      - ""
+      - "<green>Click sau /duels ranked"
+    action: "open:ranked"
   simple:
     slot: 40
     material: NETHERITE_SWORD

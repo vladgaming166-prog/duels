@@ -62,6 +62,13 @@ public final class SimpleDuelCommand implements CommandExecutor, TabCompleter {
                 plugin.messages().send(player, prefs.announceQueue() ? "announce-enabled" : "announce-disabled");
                 yield true;
             }
+            case "announceown" -> {
+                PlayerPreferences prefs = plugin.preferences().get(player.getUniqueId());
+                prefs.announceOwn(!prefs.announceOwn());
+                plugin.preferences().save(prefs);
+                plugin.messages().send(player, prefs.announceOwn() ? "announce-own-enabled" : "announce-own-disabled");
+                yield true;
+            }
             default -> {
                 plugin.guis().openSimple(player);
                 yield true;
@@ -72,7 +79,7 @@ public final class SimpleDuelCommand implements CommandExecutor, TabCompleter {
     @Override
     public @Nullable List<String> onTabComplete(@NotNull CommandSender sender, @NotNull Command command, @NotNull String label, @NotNull String[] args) {
         if (args.length == 1) {
-            return List.of("random", "own", "kits", "keep", "announce").stream()
+            return List.of("random", "own", "kits", "keep", "announce", "announceown").stream()
                     .filter(value -> value.startsWith(args[0].toLowerCase(Locale.ROOT)))
                     .toList();
         }
