@@ -1,5 +1,6 @@
 target/
-dist/
+dist/*
+!dist/DUELS-1.0.0.jar
 .idea/
 *.iml
 .classpath
