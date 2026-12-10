@@ -1,0 +1,57 @@
+id: axe
+name: "<gradient:#FF7043:#D84315><bold>Axe</bold></gradient>"
+description: "Axe PvP cu scut, gapple si armura de fier."
+icon: IRON_AXE
+gui-slot: 23
+enabled: true
+queue-enabled: true
+ranked: true
+unranked: true
+countdown: 5
+starting-health: 20.0
+starting-hunger: 20
+game-mode: SURVIVAL
+allowed-arenas: []
+potion-effects: []
+contents:
+  0:
+    material: DIAMOND_AXE
+    amount: 1
+    unbreakable: true
+    enchantments:
+      sharpness: 2
+      unbreaking: 3
+  1:
+    material: GOLDEN_APPLE
+    amount: 4
+  2:
+    material: COOKED_BEEF
+    amount: 16
+  3:
+    material: SHIELD
+    amount: 1
+    unbreakable: true
+armor:
+  helmet:
+    material: IRON_HELMET
+    unbreakable: true
+    enchantments:
+      protection: 2
+  chestplate:
+    material: IRON_CHESTPLATE
+    unbreakable: true
+    enchantments:
+      protection: 2
+  leggings:
+    material: IRON_LEGGINGS
+    unbreakable: true
+    enchantments:
+      protection: 2
+  boots:
+    material: IRON_BOOTS
+    unbreakable: true
+    enchantments:
+      protection: 2
+offhand:
+  material: SHIELD
+  unbreakable: true

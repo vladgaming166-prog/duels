@@ -1,0 +1,62 @@
+id: classic
+name: "<gradient:#FFD54A:#FF9800><bold>Classic</bold></gradient>"
+description: "Duel clasic cu armura de diamant si sword."
+icon: DIAMOND_SWORD
+gui-slot: 19
+enabled: true
+queue-enabled: true
+ranked: true
+unranked: true
+countdown: 5
+starting-health: 20.0
+starting-hunger: 20
+game-mode: SURVIVAL
+allowed-arenas: []
+potion-effects: []
+contents:
+  0:
+    material: DIAMOND_SWORD
+    amount: 1
+    enchantments:
+      sharpness: 1
+      unbreaking: 3
+  1:
+    material: GOLDEN_APPLE
+    amount: 8
+  2:
+    material: COOKED_BEEF
+    amount: 16
+  3:
+    material: FISHING_ROD
+    amount: 1
+    enchantments:
+      unbreaking: 3
+  4:
+    material: ENDER_PEARL
+    amount: 2
+armor:
+  helmet:
+    material: DIAMOND_HELMET
+    enchantments:
+      protection: 2
+      unbreaking: 3
+  chestplate:
+    material: DIAMOND_CHESTPLATE
+    enchantments:
+      protection: 2
+      unbreaking: 3
+  leggings:
+    material: DIAMOND_LEGGINGS
+    enchantments:
+      protection: 2
+      unbreaking: 3
+  boots:
+    material: DIAMOND_BOOTS
+    enchantments:
+      protection: 2
+      unbreaking: 3
+      feather_falling: 2
+offhand:
+  material: SHIELD
+  enchantments:
+    unbreaking: 3

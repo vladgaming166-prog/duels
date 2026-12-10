@@ -1,0 +1,37 @@
+title: "<gradient:#FFD54A:#F57F17><bold>CLASAMENT</bold></gradient>"
+size: 54
+fillers: true
+border: true
+
+items:
+  elo:
+    slot: 11
+    material: NETHER_STAR
+    name: "<gold><bold>Top Elo</bold></gold>"
+    lore:
+      - "<gray>Cei mai buni jucatori ranked"
+    action: "leaderboard:elo"
+  wins:
+    slot: 13
+    material: GOLDEN_SWORD
+    name: "<green><bold>Top Victorii</bold></green>"
+    action: "leaderboard:wins"
+  streak:
+    slot: 15
+    material: BLAZE_ROD
+    name: "<red><bold>Top Streak</bold></red>"
+    action: "leaderboard:streak"
+  winrate:
+    slot: 22
+    material: EXPERIENCE_BOTTLE
+    name: "<aqua><bold>Top Winrate</bold></aqua>"
+    lore:
+      - "<gray>Minim 10 meciuri"
+    action: "leaderboard:winrate"
+  back:
+    slot: 49
+    material: ARROW
+    name: "<gray>Inapoi"
+    action: "open:main"
+
+list-slots: [28, 29, 30, 31, 32, 33, 34, 37, 38, 39, 40, 41, 42, 43]

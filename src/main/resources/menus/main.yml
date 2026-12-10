@@ -1,0 +1,113 @@
+title: "<gradient:#00FF88:#00AA55><bold>DUELS</bold></gradient> <dark_gray>│</dark_gray> <white>BlazeMC"
+size: 54
+fillers: true
+border: true
+open-sound: "item.book.page_turn"
+
+items:
+  queue-ranked:
+    slot: 11
+    material: NETHER_STAR
+    custom-model-data: 0
+    name: "<gradient:#FFD54A:#FF9800><bold>Ranked</bold></gradient>"
+    lore:
+      - "<dark_gray>▸ <gray>Matchmaking competitiv"
+      - "<dark_gray>▸ <gray>Castigi si pierzi Elo"
+      - ""
+      - "<green>Click pentru a deschide coada ranked"
+    action: "open:queue:ranked"
+    glow: true
+  queue-unranked:
+    slot: 13
+    material: ENDER_EYE
+    name: "<gradient:#00FF88:#00AA55><bold>Unranked</bold></gradient>"
+    lore:
+      - "<dark_gray>▸ <gray>Meciuri rapide, fara Elo"
+      - "<dark_gray>▸ <gray>Antrenament si fun"
+      - ""
+      - "<green>Click pentru a deschide coada unranked"
+    action: "open:queue:unranked"
+  challenge:
+    slot: 15
+    material: DIAMOND_SWORD
+    name: "<gradient:#4FC3F7:#0288D1><bold>Provoaca</bold></gradient>"
+    lore:
+      - "<dark_gray>▸ <gray>Alege un jucator online"
+      - "<dark_gray>▸ <gray>Selecteaza kitul si trimite invitatia"
+      - ""
+      - "<green>Click pentru a deschide lista"
+    action: "open:challenge"
+  kits:
+    slot: 20
+    material: CHEST
+    name: "<gradient:#CE93D8:#8E24AA><bold>Kituri</bold></gradient>"
+    lore:
+      - "<dark_gray>▸ <gray>Vezi kiturile disponibile"
+      - "<dark_gray>▸ <gray>Previzualizare echipament"
+      - ""
+      - "<green>Click pentru kituri"
+    action: "open:kits"
+  stats:
+    slot: 22
+    material: PLAYER_HEAD
+    skull: "self"
+    name: "<gradient:#80CBC4:#26A69A><bold>Statisticile tale</bold></gradient>"
+    lore:
+      - "<dark_gray>▸ <gray>Elo: <white><stats_elo>"
+      - "<dark_gray>▸ <gray>Victorii: <white><stats_wins>"
+      - "<dark_gray>▸ <gray>Infrangeri: <white><stats_losses>"
+      - "<dark_gray>▸ <gray>Winrate: <white><stats_winrate>%"
+      - "<dark_gray>▸ <gray>Streak: <white><stats_streak>"
+      - ""
+      - "<green>Click pentru detalii"
+    action: "open:stats"
+  leaderboard:
+    slot: 24
+    material: GOLDEN_HELMET
+    name: "<gradient:#FFD54A:#F57F17><bold>Clasament</bold></gradient>"
+    lore:
+      - "<dark_gray>▸ <gray>Top Elo, victorii si streak"
+      - ""
+      - "<green>Click pentru clasament"
+    action: "open:leaderboard"
+  matches:
+    slot: 29
+    material: SPYGLASS
+    name: "<gradient:#90CAF9:#1565C0><bold>Meciuri active</bold></gradient>"
+    lore:
+      - "<dark_gray>▸ <gray>Vezi duelurile in desfasurare"
+      - "<dark_gray>▸ <gray>Spectate instant"
+      - ""
+      - "<green>Click pentru lista"
+    action: "open:matches"
+  recent:
+    slot: 31
+    material: WRITABLE_BOOK
+    name: "<gradient:#FFAB91:#E64A19><bold>Meciuri recente</bold></gradient>"
+    lore:
+      - "<dark_gray>▸ <gray>Istoricul duelurilor tale"
+      - ""
+      - "<green>Click pentru istoric"
+    action: "open:recent"
+  leave:
+    slot: 33
+    material: BARRIER
+    name: "<red><bold>Iesi</bold></red>"
+    lore:
+      - "<gray>Paraseste coada, spectatorul sau duelul."
+    action: "command:duels leave"
+  close:
+    slot: 49
+    material: RED_STAINED_GLASS_PANE
+    name: "<red>Inchide"
+    lore:
+      - "<gray>Inchide meniul"
+    action: "close"
+  admin:
+    slot: 53
+    material: COMMAND_BLOCK
+    name: "<gradient:#FF5252:#D50000><bold>Admin</bold></gradient>"
+    lore:
+      - "<gray>Panou de administrare DUELS"
+    action: "open:admin"
+    permission: "duels.admin"

@@ -1,0 +1,78 @@
+id: mace
+name: "<gradient:#B0BEC5:#546E7A><bold>Mace</bold></gradient>"
+description: "Mace, Wind Charges si mobilitate verticala."
+icon: MACE
+gui-slot: 21
+enabled: true
+queue-enabled: true
+ranked: true
+unranked: true
+countdown: 5
+starting-health: 20.0
+starting-hunger: 20
+game-mode: SURVIVAL
+allowed-arenas: []
+potion-effects: []
+contents:
+  0:
+    material: MACE
+    amount: 1
+    enchantments:
+      density: 3
+      breach: 2
+      unbreaking: 3
+      wind_burst: 2
+  1:
+    material: WIND_CHARGE
+    amount: 16
+  2:
+    material: WIND_CHARGE
+    amount: 16
+  3:
+    material: ENDER_PEARL
+    amount: 8
+  4:
+    material: GOLDEN_APPLE
+    amount: 8
+  5:
+    material: COOKED_BEEF
+    amount: 16
+  6:
+    material: DIAMOND_SWORD
+    amount: 1
+    enchantments:
+      sharpness: 2
+      unbreaking: 3
+  7:
+    material: ELYTRA
+    amount: 1
+    enchantments:
+      unbreaking: 3
+  8:
+    material: FIREWORK_ROCKET
+    amount: 16
+armor:
+  helmet:
+    material: NETHERITE_HELMET
+    enchantments:
+      protection: 3
+      unbreaking: 3
+  chestplate:
+    material: NETHERITE_CHESTPLATE
+    enchantments:
+      protection: 3
+      unbreaking: 3
+  leggings:
+    material: NETHERITE_LEGGINGS
+    enchantments:
+      protection: 3
+      unbreaking: 3
+  boots:
+    material: NETHERITE_BOOTS
+    enchantments:
+      protection: 3
+      feather_falling: 4
+      unbreaking: 3
+offhand:
+  material: WIND_CHARGE
+  amount: 16

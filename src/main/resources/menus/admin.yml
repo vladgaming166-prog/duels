@@ -1,0 +1,45 @@
+title: "<gradient:#FF5252:#D50000><bold>ADMIN DUELS</bold></gradient>"
+size: 45
+fillers: true
+border: true
+
+items:
+  kits:
+    slot: 11
+    material: CHEST
+    name: "<light_purple><bold>Editor kituri</bold></light_purple>"
+    lore:
+      - "<gray>Modifica kiturile existente"
+      - "<gray>sau creeaza unul nou din inventar."
+    action: "open:kiteditor"
+  arenas:
+    slot: 13
+    material: GRASS_BLOCK
+    name: "<green><bold>Arene</bold></green>"
+    lore:
+      - "<gray>Lista arenelor configurate."
+    action: "open:arenas"
+  reload:
+    slot: 15
+    material: REDSTONE
+    name: "<red><bold>Reload</bold></red>"
+    lore:
+      - "<gray>Reincarca config, mesaje, kituri, meniuri."
+    action: "command:duels admin reload"
+  lobby:
+    slot: 21
+    material: BEACON
+    name: "<aqua><bold>Seteaza lobby</bold></aqua>"
+    lore:
+      - "<gray>Foloseste pozitia ta curenta."
+    action: "command:duels admin setlobby"
+  matches:
+    slot: 23
+    material: IRON_SWORD
+    name: "<white><bold>Meciuri active</bold></white>"
+    action: "open:matches"
+  back:
+    slot: 40
+    material: ARROW
+    name: "<gray>Inapoi"
+    action: "open:main"

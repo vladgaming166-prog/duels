@@ -1,0 +1,51 @@
+title: "<gradient:#CE93D8:#8E24AA><bold>EDITOR KIT</bold></gradient> <dark_gray>│</dark_gray> <white><kit>"
+size: 54
+fillers: true
+border: true
+
+items:
+  save-inventory:
+    slot: 20
+    material: CHEST
+    name: "<green><bold>Salveaza inventarul</bold></green>"
+    lore:
+      - "<gray>Copiaza tot ce ai in inventar,"
+      - "<gray>armura, offhand si metadatele complete."
+    action: "kiteditor:save-inventory"
+  toggle-enabled:
+    slot: 21
+    material: LIME_DYE
+    name: "<white>Status: <enabled>"
+    action: "kiteditor:toggle-enabled"
+  toggle-ranked:
+    slot: 22
+    material: NETHER_STAR
+    name: "<white>Ranked: <ranked>"
+    action: "kiteditor:toggle-ranked"
+  toggle-unranked:
+    slot: 23
+    material: GOLD_INGOT
+    name: "<white>Unranked: <unranked>"
+    action: "kiteditor:toggle-unranked"
+  toggle-queue:
+    slot: 24
+    material: COMPASS
+    name: "<white>Queue: <queue>"
+    action: "kiteditor:toggle-queue"
+  set-icon:
+    slot: 30
+    material: ITEM_FRAME
+    name: "<aqua><bold>Seteaza icon</bold></aqua>"
+    lore:
+      - "<gray>Foloseste itemul din mana."
+    action: "kiteditor:set-icon"
+  preview:
+    slot: 32
+    material: ENDER_CHEST
+    name: "<yellow><bold>Preview kit</bold></yellow>"
+    action: "kiteditor:preview"
+  back:
+    slot: 49
+    material: ARROW
+    name: "<gray>Inapoi"
+    action: "open:kiteditor"

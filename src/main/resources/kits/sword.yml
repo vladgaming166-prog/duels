@@ -1,0 +1,52 @@
+id: sword
+name: "<gradient:#4FC3F7:#0277BD><bold>Sword</bold></gradient>"
+description: "Doar sword, fara projectiles. Lupta pura."
+icon: IRON_SWORD
+gui-slot: 22
+enabled: true
+queue-enabled: true
+ranked: true
+unranked: true
+countdown: 5
+starting-health: 20.0
+starting-hunger: 20
+game-mode: SURVIVAL
+allowed-arenas: []
+potion-effects: []
+contents:
+  0:
+    material: DIAMOND_SWORD
+    amount: 1
+    unbreakable: true
+    enchantments:
+      sharpness: 2
+      unbreaking: 3
+  1:
+    material: GOLDEN_APPLE
+    amount: 2
+  2:
+    material: COOKED_BEEF
+    amount: 16
+armor:
+  helmet:
+    material: IRON_HELMET
+    unbreakable: true
+    enchantments:
+      protection: 1
+  chestplate:
+    material: IRON_CHESTPLATE
+    unbreakable: true
+    enchantments:
+      protection: 1
+  leggings:
+    material: IRON_LEGGINGS
+    unbreakable: true
+    enchantments:
+      protection: 1
+  boots:
+    material: IRON_BOOTS
+    unbreakable: true
+    enchantments:
+      protection: 1
+      feather_falling: 2
+offhand: {}

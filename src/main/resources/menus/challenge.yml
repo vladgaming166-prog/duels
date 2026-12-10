@@ -1,0 +1,19 @@
+title: "<gradient:#4FC3F7:#0288D1><bold>PROVOCARE</bold></gradient>"
+size: 54
+fillers: true
+border: true
+
+items:
+  info:
+    slot: 4
+    material: DIAMOND_SWORD
+    name: "<aqua><bold>Alege un jucator</bold></aqua>"
+    lore:
+      - "<gray>Apoi selecteaza kitul."
+  back:
+    slot: 49
+    material: ARROW
+    name: "<gray>Inapoi"
+    action: "open:main"
+
+list-slots: [19, 20, 21, 22, 23, 24, 25, 28, 29, 30, 31, 32, 33, 34, 37, 38, 39, 40, 41, 42, 43]

@@ -1,0 +1,61 @@
+title: "<gradient:#80CBC4:#26A69A><bold>STATS</bold></gradient> <dark_gray>│</dark_gray> <white><player>"
+size: 45
+fillers: true
+border: true
+
+items:
+  head:
+    slot: 4
+    material: PLAYER_HEAD
+    skull: "target"
+    name: "<gradient:#00FF88:#00AA55><bold><player></bold></gradient>"
+    lore:
+      - "<gray>Profil competitiv DUELS"
+  wins:
+    slot: 20
+    material: LIME_DYE
+    name: "<green><bold>Victorii</bold></green>"
+    lore:
+      - "<white><stats_wins>"
+  losses:
+    slot: 21
+    material: RED_DYE
+    name: "<red><bold>Infrangeri</bold></red>"
+    lore:
+      - "<white><stats_losses>"
+  matches:
+    slot: 22
+    material: BOOK
+    name: "<aqua><bold>Meciuri</bold></aqua>"
+    lore:
+      - "<white><stats_matches>"
+  winrate:
+    slot: 23
+    material: EXPERIENCE_BOTTLE
+    name: "<yellow><bold>Winrate</bold></yellow>"
+    lore:
+      - "<white><stats_winrate>%"
+  elo:
+    slot: 24
+    material: NETHER_STAR
+    name: "<gold><bold>Elo</bold></gold>"
+    lore:
+      - "<white><stats_elo>"
+  streak:
+    slot: 30
+    material: BLAZE_POWDER
+    name: "<gold><bold>Streak</bold></gold>"
+    lore:
+      - "<gray>Curent: <white><stats_streak>"
+      - "<gray>Record: <white><stats_best_streak>"
+  favorite:
+    slot: 32
+    material: DIAMOND_SWORD
+    name: "<aqua><bold>Kit favorit</bold></aqua>"
+    lore:
+      - "<white><stats_favorite>"
+  back:
+    slot: 40
+    material: ARROW
+    name: "<gray>Inapoi"
+    action: "open:main"
