@@ -1,0 +1,105 @@
+name: DUELS
+version: ${project.version}
+main: ro.blazemc.duels.DuelsPlugin
+description: Ultra advanced competitive duels for the BlazeMC Network.
+author: BlazeMC
+website: https://blazemc.ro
+api-version: "26.2"
+prefix: DUELS
+folia-supported: false
+softdepend:
+  - PlaceholderAPI
+  - LuckPerms
+  - Vault
+  - WorldGuard
+  - ItemsAdder
+  - TAB
+  - Multiverse-Core
+  - MultiWorld
+
+commands:
+  duels:
+    description: Meniul principal DUELS, matchmaking, statistici si administrare.
+    usage: /duels [queue|stats|challenge|accept|deny|leave|spectate|kit|ranked|rematch|admin]
+    aliases: [duel, dueluri]
+    permission: duels.use
+    permission-message: ""
+  simpleduelmenu:
+    description: Meniu simplu de dueluri, coada random si inventar propriu.
+    usage: /simpleduelmenu [random|own|kits|keep|announce]
+    aliases: [sdm, simpleduel]
+    permission: duels.simplemenu
+    permission-message: ""
+
+permissions:
+  duels.use:
+    description: Acces la comanda /duels si meniul principal.
+    default: true
+  duels.queue:
+    description: Permite intra in coada de matchmaking.
+    default: true
+  duels.challenge:
+    description: Permite trimiterea unei provocari.
+    default: true
+  duels.accept:
+    description: Permite acceptarea unei provocari.
+    default: true
+  duels.deny:
+    description: Permite refuzarea unei provocari.
+    default: true
+  duels.leave:
+    description: Permite iesirea din duel sau din coada.
+    default: true
+  duels.spectate:
+    description: Permite spectarea duelurilor active.
+    default: true
+  duels.stats:
+    description: Permite vizualizarea statisticilor personale.
+    default: true
+  duels.stats.others:
+    description: Permite vizualizarea statisticilor altor jucatori.
+    default: true
+  duels.kit:
+    description: Permite deschiderea meniului de kituri.
+    default: true
+  duels.ranked:
+    description: Permite deschiderea profilului ranked.
+    default: true
+  duels.rematch:
+    description: Permite cererea de rematch.
+    default: true
+  duels.simplemenu:
+    description: Acces la /simpleduelmenu.
+    default: true
+  duels.bypass.command:
+    description: Permite folosirea comenzilor restrictionate in timpul duelului.
+    default: op
+  duels.admin:
+    description: Acces la administrarea DUELS.
+    default: op
+  duels.admin.kit:
+    description: Creare, editare si stergere kituri.
+    default: op
+  duels.admin.arena:
+    description: Creare si configurare arene.
+    default: op
+  duels.admin.reload:
+    description: Reincarcare configuratii.
+    default: op
+  duels.admin.end:
+    description: Terminare fortata a unui duel.
+    default: op
+  duels.admin.stats:
+    description: Vizualizare statistici administrative.
+    default: op
+  duels.admin.*:
+    description: Toate permisiunile de administrare.
+    default: op
+    children:
+      duels.admin: true
+      duels.admin.kit: true
+      duels.admin.arena: true
+      duels.admin.reload: true
+      duels.admin.end: true
+      duels.admin.stats: true
+      duels.bypass.command: true

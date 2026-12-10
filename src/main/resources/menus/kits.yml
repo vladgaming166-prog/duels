@@ -1,0 +1,25 @@
+title: "<gradient:#CE93D8:#8E24AA><bold>KITURI</bold></gradient>"
+size: 54
+fillers: true
+border: true
+
+items:
+  info:
+    slot: 4
+    material: CHEST
+    name: "<gradient:#CE93D8:#8E24AA><bold>Kituri DUELS</bold></gradient>"
+    lore:
+      - "<gray>Alege un kit pentru preview sau coada."
+  back:
+    slot: 49
+    material: ARROW
+    name: "<gray>Inapoi"
+    action: "open:main"
+
+kit-slots: [19, 20, 21, 22, 23, 24, 25, 28, 29, 30, 31, 32, 33, 34]
+kit-item-lore:
+  - "<gray><kit_description>"
+  - ""
+  - "<green>Click stanga <gray>coada unranked"
+  - "<gold>Click dreapta <gray>coada ranked"
+  - "<aqua>Shift-click <gray>editor (admin)"

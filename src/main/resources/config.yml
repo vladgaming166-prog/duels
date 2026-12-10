@@ -1,0 +1,276 @@
+# =============================================================================
+# DUELS - BlazeMC Network
+# Configuratie principala
+# =============================================================================
+
+prefix: "<gradient:#00FF88:#00AA55><bold>DUELS</bold></gradient> <dark_gray>»"
+
+language: "ro-ascii"
+
+# Lobby-ul unde jucatorii sunt trimisi dupa duel.
+# Daca nu este setat, se foloseste locatia originala salvata in backup.
+lobby:
+  world: "world"
+  x: 0.5
+  y: 80.0
+  z: 0.5
+  yaw: 0.0
+  pitch: 0.0
+  use-original-location: false
+  fallback-enabled: false
+
+countdown:
+  seconds: 5
+  freeze-movement: true
+  freeze-attacks: true
+  titles: true
+  action-bar: true
+  sounds: true
+
+match:
+  duration-seconds: 300
+  draw-on-timeout: true
+  prevent-item-drop: true
+  prevent-item-pickup: true
+  prevent-block-break: true
+  prevent-block-place: true
+  prevent-hunger: true
+  clear-drops-on-death: true
+  keep-inventory-on-death: true
+  auto-respawn: true
+  end-delay-ticks: 60
+  show-bossbar: true
+  action-bar-interval-ticks: 20
+  allowed-commands:
+    - "duels"
+    - "duel"
+    - "dueluri"
+    - "simpleduelmenu"
+    - "msg"
+    - "r"
+    - "tell"
+    - "reply"
+  restricted-command-message: true
+  forfeit-on-disconnect: true
+  disconnect-win-delay-seconds: 0
+  rematch-seconds: 20
+
+queue:
+  timeout-seconds: 180
+  position-update-ticks: 40
+  ranked-enabled: true
+  unranked-enabled: true
+  prevent-multiple-queues: true
+  elo-range-start: 75
+  elo-range-expand-per-second: 8
+  elo-range-max: 500
+  estimated-wait-baseline-seconds: 20
+  cancel-cooldown-seconds: 3
+
+challenge:
+  expiration-seconds: 45
+  cooldown-seconds: 8
+  max-outgoing: 1
+  max-incoming: 3
+  allow-ranked: true
+  require-same-world: false
+
+ranked:
+  starting-elo: 1000
+  k-factor: 32
+  k-factor-high: 16
+  high-elo-threshold: 1600
+  min-elo: 100
+  max-elo: 4000
+  anti-abuse-enabled: true
+  anti-abuse-repeat-minutes: 12
+  anti-abuse-k-multiplier: 0.15
+  display-in-gui: true
+  nametag-enabled: true
+  promotion-broadcast: true
+  placement-matches: 5
+  rank-protection: true
+  quit-penalty: 15
+  season:
+    id: 1
+    name: "Season 1"
+    reset-on-change: false
+  streak-rewards:
+    "3": ""
+    "5": ""
+    "10": ""
+
+inventory:
+  restore-on-join: true
+  restore-on-shutdown: true
+  persist-before-clear: true
+  fsync: true
+  duplicate-protection: true
+  recovery-folder: "data/backups"
+  journal-file: "data/recovery.yml"
+
+database:
+  type: "sqlite" # sqlite | mysql
+  sqlite-file: "data/duels.db"
+  mysql:
+    host: "127.0.0.1"
+    port: 3306
+    database: "duels"
+    username: "duels"
+    password: "changeme"
+    pool-size: 8
+    use-ssl: false
+  flush-interval-seconds: 60
+
+statistics:
+  track-kit-stats: true
+  history-limit: 50
+  leaderboard-size: 10
+  leaderboard-refresh-seconds: 60
+
+spectator:
+  gamemode: SPECTATOR
+  hide-from-participants: true
+  allow-fly: true
+
+hooks:
+  placeholderapi: true
+  luckperms: true
+  vault: true
+  vault-win-reward: 0.0
+  worldguard: true
+  itemsadder: true
+  tab: true
+  placeholderapi-nametag: true
+
+sounds:
+  enabled: true
+  gui-click: "ui.button.click"
+  gui-open: "item.book.page_turn"
+  queue-join: "entity.experience_orb.pickup"
+  queue-leave: "block.note_block.bass"
+  match-found: "entity.player.levelup"
+  countdown: "block.note_block.pling"
+  match-start: "entity.ender_dragon.growl"
+  victory: "ui.toast.challenge_complete"
+  defeat: "entity.wither.hurt"
+  draw: "block.bell.use"
+  challenge: "entity.villager.celebrate"
+  error: "block.note_block.bass"
+
+visual:
+  theme-primary: "#00FF88"
+  theme-secondary: "#00AA55"
+  theme-accent: "#FFD54A"
+  theme-danger: "#FF4B5C"
+  filler-material: "GRAY_STAINED_GLASS_PANE"
+  filler-accent-material: "LIME_STAINED_GLASS_PANE"
+  border-material: "BLACK_STAINED_GLASS_PANE"
+
+worlds:
+  lobby: "world"
+  pvp: "world"
+  arena: "DuelArena"
+
+instances:
+  enabled: false
+  pool-size: 2
+  template-world: "DuelArena"
+
+own-inventory:
+  keep-inventory-default: true
+
+announcements:
+  enabled: true
+  interval-seconds: 30
+  ranked: true
+  unranked: true
+  clickable-join: true
+  sound: "entity.villager.celebrate"
+
+arena-protection:
+  protect-blocks: true
+  prevent-explosions: true
+  prevent-fire-spread: true
+  prevent-ice-melting: true
+  prevent-fluid-spread: true
+  prevent-buckets: true
+
+scoreboard:
+  enabled: true
+  lobby:
+    title: "<gradient:#00FF88:#00AA55><bold>DUELS</bold></gradient>"
+  queue:
+    title: "<gradient:#00FF88:#00AA55><bold>COADA</bold></gradient>"
+  match:
+    title: "<gradient:#00FF88:#00AA55><bold>DUELS</bold></gradient>"
+
+ranks:
+  bronze:
+    display-name: "<#CD7F32>BRONZE"
+    prefix: "<#CD7F32>[BRONZE]"
+    color: "#CD7F32"
+    minimum-elo: 0
+    maximum-elo: 999
+    demotion-elo: 0
+    icon: COPPER_INGOT
+    reward-command: ""
+  silver:
+    display-name: "<#C0C0C0>SILVER"
+    prefix: "<#C0C0C0>[SILVER]"
+    color: "#C0C0C0"
+    minimum-elo: 1000
+    maximum-elo: 1199
+    demotion-elo: 950
+    icon: IRON_INGOT
+    reward-command: ""
+  gold:
+    display-name: "<#FFD700>GOLD"
+    prefix: "<#FFD700>[GOLD]"
+    color: "#FFD700"
+    minimum-elo: 1200
+    maximum-elo: 1399
+    demotion-elo: 1150
+    icon: GOLD_INGOT
+    reward-command: ""
+  platinum:
+    display-name: "<#40E0D0>PLATINUM"
+    prefix: "<#40E0D0>[PLATINUM]"
+    color: "#40E0D0"
+    minimum-elo: 1400
+    maximum-elo: 1599
+    demotion-elo: 1350
+    icon: DIAMOND
+    reward-command: ""
+  diamond:
+    display-name: "<#55AAFF>DIAMOND"
+    prefix: "<#55AAFF>[DIAMOND]"
+    color: "#55AAFF"
+    minimum-elo: 1600
+    maximum-elo: 1799
+    demotion-elo: 1550
+    icon: DIAMOND
+    reward-command: ""
+  onyx:
+    display-name: "<#55556A>ONYX"
+    prefix: "<#55556A>[ONYX]"
+    color: "#55556A"
+    minimum-elo: 1800
+    maximum-elo: 2099
+    demotion-elo: 1750
+    icon: NETHERITE_INGOT
+    reward-command: ""
+  nemesis:
+    display-name: "<#FF3030>NEMESIS"
+    prefix: "<#FF3030>[NEMESIS]"
+    color: "#FF3030"
+    minimum-elo: 2100
+    maximum-elo: 99999
+    demotion-elo: 2000
+    icon: NETHER_STAR
+    reward-command: ""
+
+regions:
+  wand-material: "GOLDEN_AXE"
+
+debug: false

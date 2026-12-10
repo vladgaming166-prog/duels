@@ -1,0 +1,29 @@
+id: custom
+name: "<gradient:#69F0AE:#00E676><bold>Custom</bold></gradient>"
+description: "Kit sablon. Editeaza-l din /duels admin sau din editorul in-game."
+icon: NETHER_STAR
+gui-slot: 24
+enabled: false
+queue-enabled: false
+ranked: true
+unranked: true
+countdown: 5
+starting-health: 20.0
+starting-hunger: 20
+game-mode: SURVIVAL
+allowed-arenas: []
+potion-effects: []
+contents:
+  0:
+    material: STICK
+    amount: 1
+    name: "<green>Editeaza acest kit"
+    lore:
+      - "<gray>Tine itemele dorite in inventar"
+      - "<gray>si foloseste /duels admin createkit"
+armor:
+  helmet: {}
+  chestplate: {}
+  leggings: {}
+  boots: {}
+offhand: {}

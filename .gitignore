@@ -1,0 +1,15 @@
+target/
+dist/*
+!dist/DUELS-1.0.0.jar
+!dist/DUELS-1.1.0.jar
+!dist/DUELS-1.1.1.jar
+!dist/DUELS-1.2.0.jar
+.idea/
+*.iml
+.classpath
+.project
+.settings/
+.vscode/
+*.log
+.DS_Store
+dependency-reduced-pom.xml

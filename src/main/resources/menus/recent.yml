@@ -1,0 +1,19 @@
+title: "<gradient:#FFAB91:#E64A19><bold>ISTORIC</bold></gradient>"
+size: 54
+fillers: true
+border: true
+
+items:
+  info:
+    slot: 4
+    material: WRITABLE_BOOK
+    name: "<gold><bold>Meciuri recente</bold></gold>"
+    lore:
+      - "<gray>Ultimele tale dueluri."
+  back:
+    slot: 49
+    material: ARROW
+    name: "<gray>Inapoi"
+    action: "open:main"
+
+list-slots: [19, 20, 21, 22, 23, 24, 25, 28, 29, 30, 31, 32, 33, 34]

@@ -1,0 +1,32 @@
+id: arena1
+name: "Arena 1"
+enabled: true
+world: "world"
+spawn1:
+  x: 100.5
+  y: 80.0
+  z: 100.5
+  yaw: 90.0
+  pitch: 0.0
+spawn2:
+  x: 120.5
+  y: 80.0
+  z: 100.5
+  yaw: -90.0
+  pitch: 0.0
+spectator-spawn:
+  x: 110.5
+  y: 90.0
+  z: 100.5
+  yaw: 0.0
+  pitch: 45.0
+bounds:
+  enabled: true
+  min-x: 90
+  min-y: 60
+  min-z: 90
+  max-x: 130
+  max-y: 120
+  max-z: 110
+allowed-kits: []
+worldguard-regions: []

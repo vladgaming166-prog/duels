@@ -1,0 +1,71 @@
+title: "<gradient:#FF5252:#D50000><bold>ADMIN DUELS</bold></gradient>"
+size: 45
+fillers: true
+border: true
+
+items:
+  kits:
+    slot: 11
+    material: CHEST
+    name: "<light_purple><bold>Editor kituri</bold></light_purple>"
+    lore:
+      - "<gray>Modifica kiturile existente"
+      - "<gray>sau creeaza unul nou din inventar."
+    action: "open:kiteditor"
+  arenas:
+    slot: 13
+    material: GRASS_BLOCK
+    name: "<green><bold>Arene</bold></green>"
+    lore:
+      - "<gray>Lista arenelor configurate."
+    action: "open:arenas"
+  reload:
+    slot: 15
+    material: REDSTONE
+    name: "<red><bold>Reload</bold></red>"
+    lore:
+      - "<gray>Reincarca config, mesaje, kituri, meniuri."
+    action: "command:duels admin reload"
+  lobby:
+    slot: 21
+    material: BEACON
+    name: "<aqua><bold>Seteaza lobby</bold></aqua>"
+    lore:
+      - "<gray>Foloseste pozitia ta curenta."
+    action: "command:duels admin setlobby"
+  matches:
+    slot: 23
+    material: IRON_SWORD
+    name: "<white><bold>Meciuri active</bold></white>"
+    action: "open:matches"
+  queues:
+    slot: 25
+    material: COMPASS
+    name: "<aqua><bold>Cozi</bold></aqua>"
+    lore:
+      - "<gray>Vezi cine asteapta matchmaking."
+    action: "command:duels admin queues"
+  instances:
+    slot: 29
+    material: ENDER_PEARL
+    name: "<light_purple><bold>Instante / lobby</bold></light_purple>"
+    lore:
+      - "<gray>Verifica lumea template si lobby-ul."
+    action: "command:duels admin lobbycheck"
+  recovery:
+    slot: 31
+    material: CHEST
+    name: "<gold><bold>Recovery inventar</bold></gold>"
+    lore:
+      - "<gray>Sesiuni de backup active."
+    action: "command:duels admin recovery"
+  regions:
+    slot: 33
+    material: GOLDEN_AXE
+    name: "<yellow><bold>Regiuni</bold></yellow>"
+    action: "open:regions"
+  back:
+    slot: 40
+    material: ARROW
+    name: "<gray>Inapoi"
+    action: "open:main"
