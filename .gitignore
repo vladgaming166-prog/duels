@@ -2,6 +2,7 @@ target/
 dist/*
 !dist/DUELS-1.0.0.jar
 !dist/DUELS-1.1.0.jar
+!dist/DUELS-1.1.1.jar
 .idea/
 *.iml
 .classpath

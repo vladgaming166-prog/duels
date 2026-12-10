@@ -13,6 +13,8 @@ softdepend:
   - Vault
   - WorldGuard
   - ItemsAdder
+  - Multiverse-Core
+  - MultiWorld
 
 commands:
   duels:

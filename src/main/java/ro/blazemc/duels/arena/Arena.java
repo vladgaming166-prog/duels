@@ -38,9 +38,10 @@ public final class Arena {
         arena.enabled = yaml.getBoolean("enabled", true);
         arena.worldName = yaml.getString("world", "world");
         World world = Bukkit.getWorld(arena.worldName);
-        arena.spawn1 = LocationUtil.read(yaml.getConfigurationSection("spawn1"), world);
-        arena.spawn2 = LocationUtil.read(yaml.getConfigurationSection("spawn2"), world);
-        arena.spectatorSpawn = LocationUtil.read(yaml.getConfigurationSection("spectator-spawn"), world);
+        arena.spawn1 = LocationUtil.read(yaml.getConfigurationSection("spawn1"), world, arena.worldName);
+        arena.spawn2 = LocationUtil.read(yaml.getConfigurationSection("spawn2"), world, arena.worldName);
+        arena.spectatorSpawn = LocationUtil.read(yaml.getConfigurationSection("spectator-spawn"), world, arena.worldName);
+        arena.bindWorlds();
         arena.boundsEnabled = yaml.getBoolean("bounds.enabled", false);
         arena.minX = yaml.getInt("bounds.min-x");
         arena.minY = yaml.getInt("bounds.min-y");
@@ -59,14 +60,15 @@ public final class Arena {
         yaml.set("name", name);
         yaml.set("enabled", enabled);
         yaml.set("world", worldName);
+        bindWorlds();
         if (spawn1 != null) {
-            LocationUtil.save(yaml.createSection("spawn1"), spawn1);
+            LocationUtil.save(yaml.createSection("spawn1"), spawn1, worldName);
         }
         if (spawn2 != null) {
-            LocationUtil.save(yaml.createSection("spawn2"), spawn2);
+            LocationUtil.save(yaml.createSection("spawn2"), spawn2, worldName);
         }
         if (spectatorSpawn != null) {
-            LocationUtil.save(yaml.createSection("spectator-spawn"), spectatorSpawn);
+            LocationUtil.save(yaml.createSection("spectator-spawn"), spectatorSpawn, worldName);
         }
         yaml.set("bounds.enabled", boundsEnabled);
         yaml.set("bounds.min-x", minX);
@@ -111,7 +113,24 @@ public final class Arena {
     }
 
     public boolean ready() {
+        bindWorlds();
         return enabled && world() != null && spawn1 != null && spawn2 != null;
+    }
+
+    public void bindWorlds() {
+        World world = world();
+        if (world == null) {
+            return;
+        }
+        bind(spawn1, world);
+        bind(spawn2, world);
+        bind(spectatorSpawn, world);
+    }
+
+    private void bind(Location location, World world) {
+        if (location != null && location.getWorld() == null) {
+            location.setWorld(world);
+        }
     }
 
     public boolean supports(Kit kit) {
@@ -198,6 +217,7 @@ public final class Arena {
     }
 
     public Location spawn1() {
+        bindWorlds();
         return spawn1;
     }
 
@@ -209,15 +229,20 @@ public final class Arena {
     }
 
     public Location spawn2() {
+        bindWorlds();
         return spawn2;
     }
 
     public void spawn2(Location spawn2) {
         this.spawn2 = spawn2;
+        if (spawn2 != null && spawn2.getWorld() != null) {
+            this.worldName = spawn2.getWorld().getName();
+        }
     }
 
     public Location spectatorSpawn() {
-        return spectatorSpawn == null ? (spawn1 == null ? null : spawn1.clone().add(0, 8, 0)) : spectatorSpawn;
+        bindWorlds();
+        return spectatorSpawn == null ? (spawn1() == null ? null : spawn1().clone().add(0, 8, 0)) : spectatorSpawn;
     }
 
     public void spectatorSpawn(Location spectatorSpawn) {

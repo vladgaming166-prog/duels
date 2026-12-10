@@ -152,12 +152,12 @@ visual:
 worlds:
   lobby: "world"
   pvp: "world"
-  arena: "duel_template"
+  arena: "DuelArena"
 
 instances:
-  enabled: true
+  enabled: false
   pool-size: 2
-  template-world: "duel_template"
+  template-world: "DuelArena"
 
 own-inventory:
   keep-inventory-default: true

@@ -194,7 +194,17 @@ public final class Match {
     }
 
     public Arena playArena() {
-        return instance != null && instance.boundArena() != null ? instance.boundArena() : arena;
+        if (instance != null && instance.boundArena() != null) {
+            return instance.boundArena();
+        }
+        if (occupiedArena != null) {
+            occupiedArena.bindWorlds();
+            return occupiedArena;
+        }
+        if (arena != null) {
+            arena.bindWorlds();
+        }
+        return arena;
     }
 
     public Location spawnFor(UUID uuid) {

@@ -6,7 +6,7 @@
 
     <groupId>ro.blazemc</groupId>
     <artifactId>duels</artifactId>
-    <version>1.1.0</version>
+    <version>1.1.1</version>
     <packaging>jar</packaging>
     <name>DUELS</name>
     <description>Ultra advanced competitive duels plugin for the BlazeMC Network.</description>

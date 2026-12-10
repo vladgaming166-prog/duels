@@ -69,14 +69,18 @@ public final class MatchManager {
             return false;
         }
         UUID matchId = UUID.randomUUID();
-        boolean occupy = plugin.instances() == null || !plugin.instances().enabled();
-        Arena template = occupy ? plugin.arenas().claim(kit, matchId, true) : plugin.arenas().template(kit);
-        if (template == null || template.spawn1() == null || template.spawn2() == null) {
+        Arena selected = plugin.arenas().select(kit);
+        if (selected == null) {
+            selected = plugin.arenas().template(kit);
+        }
+        if (selected == null || selected.spawn1() == null || selected.spawn2() == null) {
             plugin.messages().send(one, "match-no-arena");
             plugin.messages().send(two, "match-no-arena");
             return false;
         }
-        Match match = new Match(matchId, kit, template, one, two, ranked, mode, keepOne, keepTwo);
+        final Arena arena = selected;
+        arena.bindWorlds();
+        Match match = new Match(matchId, kit, arena, one, two, ranked, mode, keepOne, keepTwo);
         matches.put(matchId, match);
         byPlayer.put(one.getUniqueId(), match);
         byPlayer.put(two.getUniqueId(), match);
@@ -89,21 +93,49 @@ public final class MatchManager {
         Sounds.play(one, plugin.settings().sound("match-found"));
         Sounds.play(two, plugin.settings().sound("match-found"));
 
-        if (plugin.instances() != null && plugin.instances().enabled()) {
-            plugin.instances().acquire(matchId, template).thenAccept(instance -> Tasks.sync(() -> {
+        boolean tryInstance = plugin.instances() != null
+                && plugin.instances().enabled()
+                && plugin.instances().hasImmutableTemplate(arena);
+        if (tryInstance) {
+            plugin.instances().acquire(matchId, arena).thenAccept(instance -> Tasks.sync(() -> {
                 if (instance == null || instance.world() == null) {
-                    abort(match, "instance-failed");
-                    plugin.messages().send(one, "match-no-arena");
-                    plugin.messages().send(two, "match-no-arena");
+                    plugin.getLogger().warning("Instanta indisponibila, se foloseste arena live " + arena.worldName());
+                    startOnLiveArena(match, arena);
                     return;
                 }
                 match.instance(instance);
                 prepareInventoriesAndTeleport(match);
             }));
         } else {
-            prepareInventoriesAndTeleport(match);
+            startOnLiveArena(match, arena);
         }
         return true;
+    }
+
+    private void startOnLiveArena(Match match, Arena selected) {
+        Arena live = selected;
+        if (live != null && !live.occupied()) {
+            live.claim(match.id());
+        } else {
+            Arena claimed = plugin.arenas().claim(match.kit(), match.id(), true);
+            if (claimed != null) {
+                live = claimed;
+            }
+        }
+        if (live == null) {
+            abort(match, "no-live-arena");
+            return;
+        }
+        live.bindWorlds();
+        match.occupiedArena(live);
+        if (live.spawn1() == null || live.spawn1().getWorld() == null
+                || live.spawn2() == null || live.spawn2().getWorld() == null) {
+            abort(match, "spawn-world-unloaded");
+            plugin.messages().send(match.playerOne(), "match-no-arena");
+            plugin.messages().send(match.playerTwo(), "match-no-arena");
+            return;
+        }
+        prepareInventoriesAndTeleport(match);
     }
 
     private void prepareInventoriesAndTeleport(Match match) {

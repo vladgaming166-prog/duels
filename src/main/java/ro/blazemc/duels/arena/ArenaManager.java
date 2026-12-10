@@ -89,28 +89,19 @@ public final class ArenaManager {
         return claim(kit, matchId, true);
     }
 
+    public Arena select(Kit kit) {
+        List<Arena> ranked = ranked(kit, true);
+        return ranked.isEmpty() ? null : ranked.getFirst();
+    }
+
     public Arena template(Kit kit) {
-        for (Arena arena : arenas.values()) {
-            if (!arena.enabled() || arena.spawn1() == null || arena.spawn2() == null || !arena.supports(kit)) {
-                continue;
-            }
-            if (plugin.hooks() != null && !plugin.hooks().worldGuardAllows(arena)) {
-                continue;
-            }
-            return arena;
-        }
-        return null;
+        List<Arena> ranked = ranked(kit, false);
+        return ranked.isEmpty() ? null : ranked.getFirst();
     }
 
     public Arena claim(Kit kit, UUID matchId, boolean occupy) {
-        for (Arena arena : arenas.values()) {
-            if (!arena.ready() || !arena.supports(kit)) {
-                continue;
-            }
+        for (Arena arena : ranked(kit, true)) {
             if (occupy && arena.occupied()) {
-                continue;
-            }
-            if (plugin.hooks() != null && !plugin.hooks().worldGuardAllows(arena)) {
                 continue;
             }
             if (!occupy) {
@@ -121,6 +112,55 @@ public final class ArenaManager {
             }
         }
         return null;
+    }
+
+    private List<Arena> ranked(Kit kit, boolean requireReady) {
+        List<Arena> list = new ArrayList<>();
+        for (Arena arena : arenas.values()) {
+            arena.bindWorlds();
+            if (requireReady) {
+                if (!arena.ready() || !arena.supports(kit)) {
+                    continue;
+                }
+            } else if (!arena.enabled() || arena.spawn1() == null || arena.spawn2() == null || !arena.supports(kit)) {
+                continue;
+            }
+            if (plugin.hooks() != null && !plugin.hooks().worldGuardAllows(arena)) {
+                continue;
+            }
+            list.add(arena);
+        }
+        list.sort((a, b) -> {
+            int score = Integer.compare(score(b), score(a));
+            if (score != 0) {
+                return score;
+            }
+            return a.id().compareTo(b.id());
+        });
+        return list;
+    }
+
+    private int score(Arena arena) {
+        int score = 0;
+        String world = arena.worldName();
+        String preferred = plugin.settings().arenaWorld();
+        if (world != null && !world.equalsIgnoreCase("world") && !world.equalsIgnoreCase("duel_template")) {
+            score += 10;
+        }
+        if (preferred != null && !preferred.isBlank() && !preferred.equalsIgnoreCase("duel_template")
+                && preferred.equalsIgnoreCase(world)) {
+            score += 20;
+        }
+        if ("arena1".equals(arena.id())) {
+            score -= 5;
+        }
+        if (arena.world() != null) {
+            score += 2;
+        }
+        if (!arena.occupied()) {
+            score += 3;
+        }
+        return score;
     }
 
     public void release(Arena arena, UUID matchId) {

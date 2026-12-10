@@ -14,6 +14,7 @@ import java.io.File;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
@@ -39,6 +40,10 @@ public final class InstanceManager {
         return plugin.settings().instancesEnabled();
     }
 
+    public boolean hasImmutableTemplate(Arena arena) {
+        return snapshotPath(arena) != null;
+    }
+
     public void start() {
         loadNextId();
         cleanupOrphans();
@@ -49,7 +54,7 @@ public final class InstanceManager {
         Tasks.async(() -> {
             for (int i = 0; i < pool; i++) {
                 try {
-                    DuelInstance prepared = prepareCopy();
+                    DuelInstance prepared = prepareCopy(null);
                     if (prepared != null) {
                         idle.add(prepared);
                     }
@@ -69,7 +74,7 @@ public final class InstanceManager {
             DuelInstance instance = idle.poll();
             if (instance == null) {
                 try {
-                    instance = prepareCopy();
+                    instance = prepareCopy(template);
                 } catch (Exception ex) {
                     plugin.getLogger().log(Level.SEVERE, "Copiere instanta esuata", ex);
                     return null;
@@ -169,7 +174,7 @@ public final class InstanceManager {
     private void fillPool() {
         while (idle.size() < plugin.settings().instancePoolSize()) {
             try {
-                DuelInstance prepared = prepareCopy();
+                DuelInstance prepared = prepareCopy(null);
                 if (prepared == null) {
                     break;
                 }
@@ -181,10 +186,10 @@ public final class InstanceManager {
         }
     }
 
-    private DuelInstance prepareCopy() throws Exception {
-        Path template = templatePath();
+    private DuelInstance prepareCopy(Arena arena) throws Exception {
+        Path template = snapshotPath(arena);
         if (template == null || !Files.isDirectory(template)) {
-            plugin.getLogger().warning("Template instanta DUELS lipsa. Seteaza worlds.arena in config.yml.");
+            plugin.getLogger().warning("Template instanta DUELS lipsa. Foloseste arena live sau pune un snapshot in plugins/DUELS/templates/.");
             return null;
         }
         long id = nextId.getAndIncrement();
@@ -198,21 +203,26 @@ public final class InstanceManager {
         return instance;
     }
 
-    private Path templatePath() {
-        String name = plugin.settings().arenaWorld();
-        if (name == null || name.isBlank()) {
-            return null;
+    private Path snapshotPath(Arena arena) {
+        for (String name : templateNames(arena)) {
+            File snapshot = new File(plugin.getDataFolder(), "templates/" + name);
+            if (snapshot.isDirectory()) {
+                return snapshot.toPath();
+            }
         }
-        File snapshot = new File(plugin.getDataFolder(), "templates/" + name);
-        if (snapshot.isDirectory()) {
-            return snapshot.toPath();
+        return null;
+    }
+
+    private List<String> templateNames(Arena arena) {
+        List<String> names = new ArrayList<>();
+        if (arena != null && arena.worldName() != null && !arena.worldName().isBlank()) {
+            names.add(arena.worldName());
         }
-        File worldFolder = new File(Bukkit.getWorldContainer(), name);
-        if (worldFolder.isDirectory()) {
-            return worldFolder.toPath();
+        String configured = plugin.settings().arenaWorld();
+        if (configured != null && !configured.isBlank() && !names.contains(configured)) {
+            names.add(configured);
         }
-        World loaded = Bukkit.getWorld(name);
-        return loaded == null ? null : loaded.getWorldFolder().toPath();
+        return names;
     }
 
     private void writeMetadata(DuelInstance instance) {

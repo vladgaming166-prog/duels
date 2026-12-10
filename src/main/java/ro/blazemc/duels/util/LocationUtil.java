@@ -11,10 +11,17 @@ public final class LocationUtil {
     }
 
     public static void save(ConfigurationSection section, Location location) {
-        if (section == null || location == null || location.getWorld() == null) {
+        save(section, location, null);
+    }
+
+    public static void save(ConfigurationSection section, Location location, String fallbackWorld) {
+        if (section == null || location == null) {
             return;
         }
-        section.set("world", location.getWorld().getName());
+        String worldName = location.getWorld() != null ? location.getWorld().getName() : fallbackWorld;
+        if (worldName != null && !worldName.isBlank()) {
+            section.set("world", worldName);
+        }
         section.set("x", location.getX());
         section.set("y", location.getY());
         section.set("z", location.getZ());
@@ -23,40 +30,26 @@ public final class LocationUtil {
     }
 
     public static @Nullable Location read(ConfigurationSection section) {
-        if (section == null) {
-            return null;
-        }
-        String worldName = section.getString("world");
-        if (worldName == null || worldName.isBlank()) {
-            return null;
-        }
-        World world = Bukkit.getWorld(worldName);
-        if (world == null) {
-            return null;
-        }
-        return new Location(
-                world,
-                section.getDouble("x"),
-                section.getDouble("y"),
-                section.getDouble("z"),
-                (float) section.getDouble("yaw"),
-                (float) section.getDouble("pitch")
-        );
+        return read(section, null, null);
     }
 
     public static @Nullable Location read(ConfigurationSection section, World fallbackWorld) {
+        return read(section, fallbackWorld, fallbackWorld == null ? null : fallbackWorld.getName());
+    }
+
+    public static @Nullable Location read(ConfigurationSection section, World fallbackWorld, String fallbackWorldName) {
         if (section == null) {
             return null;
         }
+        String worldName = section.getString("world", fallbackWorldName);
         World world = fallbackWorld;
-        String worldName = section.getString("world");
         if (worldName != null && !worldName.isBlank()) {
             World loaded = Bukkit.getWorld(worldName);
             if (loaded != null) {
                 world = loaded;
             }
         }
-        if (world == null) {
+        if (!section.contains("x") && !section.contains("y") && !section.contains("z")) {
             return null;
         }
         return new Location(
