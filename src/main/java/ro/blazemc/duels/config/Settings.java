@@ -291,6 +291,46 @@ public final class Settings {
         return config.getBoolean("debug", false);
     }
 
+    public String lobbyWorld() {
+        return config.getString("worlds.lobby", config.getString("lobby.world", "world"));
+    }
+
+    public String pvpWorld() {
+        return config.getString("worlds.pvp", "world");
+    }
+
+    public String arenaWorld() {
+        return config.getString("worlds.arena", config.getString("instances.template-world", "duel_template"));
+    }
+
+    public void arenaWorld(String world) {
+        config.set("worlds.arena", world);
+    }
+
+    public boolean instancesEnabled() {
+        return config.getBoolean("instances.enabled", true);
+    }
+
+    public int instancePoolSize() {
+        return Math.max(0, config.getInt("instances.pool-size", 2));
+    }
+
+    public boolean keepInventoryDefault() {
+        return config.getBoolean("own-inventory.keep-inventory-default", true);
+    }
+
+    public boolean announcementsEnabled() {
+        return config.getBoolean("announcements.enabled", true);
+    }
+
+    public int announcementIntervalSeconds() {
+        return Math.max(15, config.getInt("announcements.interval-seconds", 90));
+    }
+
+    public String wandMaterial() {
+        return config.getString("regions.wand-material", "GOLDEN_AXE");
+    }
+
     public boolean useOriginalLocation() {
         return config.getBoolean("lobby.use-original-location", false);
     }

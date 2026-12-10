@@ -21,6 +21,12 @@ commands:
     aliases: [duel, dueluri]
     permission: duels.use
     permission-message: ""
+  simpleduelmenu:
+    description: Meniu simplu de dueluri, coada random si inventar propriu.
+    usage: /simpleduelmenu [random|own|kits|keep|announce]
+    aliases: [sdm, simpleduel]
+    permission: duels.simplemenu
+    permission-message: ""
 
 permissions:
   duels.use:
@@ -52,6 +58,9 @@ permissions:
     default: true
   duels.kit:
     description: Permite deschiderea meniului de kituri.
+    default: true
+  duels.simplemenu:
+    description: Acces la /simpleduelmenu.
     default: true
   duels.bypass.command:
     description: Permite folosirea comenzilor restrictionate in timpul duelului.

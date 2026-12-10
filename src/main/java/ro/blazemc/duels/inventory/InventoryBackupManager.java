@@ -108,9 +108,72 @@ public final class InventoryBackupManager {
             snapshot.state(BackupState.IN_MATCH);
             persistBlocking(snapshot);
             persistDatabaseMysqlSafe(snapshot);
+            plugin.getLogger().info("[INV] Snapshot IN_MATCH kit " + kit.id() + " pentru " + player.getName()
+                    + " session=" + snapshot.sessionId());
             return true;
         } catch (Exception ex) {
             plugin.getLogger().log(Level.SEVERE, "Backup inventar esuat pentru " + player.getName(), ex);
+            return false;
+        } finally {
+            lock.unlock();
+        }
+    }
+
+    public boolean backupOwnInventory(Player player, UUID matchId, boolean keepInventory) {
+        ReentrantLock lock = lockFor(player.getUniqueId());
+        lock.lock();
+        try {
+            if (active.containsKey(player.getUniqueId()) && active.get(player.getUniqueId()).state().active()) {
+                plugin.getLogger().warning("[INV] Backup deja activ pentru " + player.getName() + " - se evita duplicarea.");
+                return false;
+            }
+            InventorySnapshot snapshot = InventorySnapshot.capture(player, matchId);
+            snapshot.ownInventory(true);
+            snapshot.keepInventory(keepInventory);
+            snapshot.state(BackupState.CREATED);
+            persistBlocking(snapshot);
+            if (!fileFor(snapshot).exists()) {
+                plugin.getLogger().severe("[INV] Persistenta snapshot a esuat pentru " + player.getName());
+                return false;
+            }
+            active.put(player.getUniqueId(), snapshot);
+            persistDatabaseMysqlSafe(snapshot);
+            snapshot.state(BackupState.IN_MATCH);
+            persistBlocking(snapshot);
+            persistDatabaseMysqlSafe(snapshot);
+            plugin.getLogger().info("[INV] Snapshot OWN_INVENTORY keep=" + keepInventory + " pentru "
+                    + player.getName() + " session=" + snapshot.sessionId() + " match=" + matchId);
+            return true;
+        } catch (Exception ex) {
+            plugin.getLogger().log(Level.SEVERE, "Backup inventar propriu esuat pentru " + player.getName(), ex);
+            return false;
+        } finally {
+            lock.unlock();
+        }
+    }
+
+    public boolean consumeWithoutRestore(UUID uuid) {
+        ReentrantLock lock = lockFor(uuid);
+        lock.lock();
+        try {
+            InventorySnapshot snapshot = active.get(uuid);
+            if (snapshot == null) {
+                snapshot = loadFromDisk(uuid);
+            }
+            if (snapshot == null || snapshot.consumed() || snapshot.restored()) {
+                return true;
+            }
+            plugin.getLogger().info("[INV] CONSUMED snapshot " + snapshot.sessionId() + " player=" + uuid
+                    + " (fara restaurare, anti-duplicare)");
+            snapshot.markConsumed();
+            persistBlocking(snapshot);
+            persistDatabaseMysqlSafe(snapshot);
+            archive(snapshot);
+            active.remove(uuid);
+            restoring.remove(uuid);
+            return true;
+        } catch (Exception ex) {
+            plugin.getLogger().log(Level.SEVERE, "Consum snapshot esuat pentru " + uuid, ex);
             return false;
         } finally {
             lock.unlock();
@@ -130,9 +193,13 @@ public final class InventoryBackupManager {
             if (snapshot == null) {
                 snapshot = loadFromDisk(uuid);
             }
-            if (snapshot == null || snapshot.restored() || snapshot.state() == BackupState.RESTORED) {
+            if (snapshot == null || snapshot.restored() || snapshot.consumed() || !snapshot.state().canRestore()) {
                 restoring.remove(uuid);
                 return snapshot != null && snapshot.restored();
+            }
+            if (!InventoryPolicy.shouldRestore(snapshot.ownInventory(), snapshot.keepInventory(), snapshot.consumed())) {
+                restoring.remove(uuid);
+                return consumeWithoutRestore(uuid);
             }
             snapshot.state(BackupState.RESTORING);
             persistBlocking(snapshot);
@@ -150,6 +217,7 @@ public final class InventoryBackupManager {
             archive(snapshot);
             active.remove(uuid);
             restoring.remove(uuid);
+            plugin.getLogger().info("[INV] RESTORED snapshot " + snapshot.sessionId() + " pentru " + player.getName());
             plugin.messages().send(player, "backup-restored");
             return true;
         } catch (Exception ex) {
@@ -173,7 +241,11 @@ public final class InventoryBackupManager {
                 active.put(player.getUniqueId(), snapshot);
             }
         }
-        if (snapshot == null || snapshot.restored() || !snapshot.state().canRestore()) {
+        if (snapshot == null || snapshot.restored() || snapshot.consumed() || !snapshot.state().canRestore()) {
+            return;
+        }
+        if (!InventoryPolicy.shouldRestore(snapshot.ownInventory(), snapshot.keepInventory(), snapshot.consumed())) {
+            consumeWithoutRestore(player.getUniqueId());
             return;
         }
         plugin.messages().send(player, "backup-pending");

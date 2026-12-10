@@ -16,13 +16,13 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ThreadLocalRandom;
 import java.util.concurrent.locks.ReentrantLock;
 
 public final class QueueManager {
     private final DuelsPlugin plugin;
     private final Map<UUID, QueueEntry> byPlayer = new ConcurrentHashMap<>();
-    private final Map<String, List<QueueEntry>> ranked = new ConcurrentHashMap<>();
-    private final Map<String, List<QueueEntry>> unranked = new ConcurrentHashMap<>();
+    private final Map<String, List<QueueEntry>> buckets = new ConcurrentHashMap<>();
     private final ReentrantLock lock = new ReentrantLock();
 
     public QueueManager(DuelsPlugin plugin) {
@@ -50,6 +50,23 @@ public final class QueueManager {
             plugin.messages().send(player, "queue-disabled");
             return false;
         }
+        QueueType type = rankedQueue ? QueueType.KIT_RANKED : QueueType.KIT_UNRANKED;
+        return enqueue(player, kit.id(), type, rankedQueue, kit.displayNamePlain(), type.display());
+    }
+
+    public boolean joinRandom(Player player) {
+        if (plugin.kits().enabled().isEmpty()) {
+            plugin.messages().send(player, "queue-disabled");
+            return false;
+        }
+        return enqueue(player, "__random__", QueueType.RANDOM_KIT, false, "Random Kit", QueueType.RANDOM_KIT.display());
+    }
+
+    public boolean joinOwnInventory(Player player) {
+        return enqueue(player, "__own__", QueueType.OWN_INVENTORY, false, "Inventar propriu", QueueType.OWN_INVENTORY.display());
+    }
+
+    private boolean enqueue(Player player, String kitId, QueueType type, boolean rankedQueue, String kitLabel, String modeLabel) {
         if (plugin.sessions().inMatch(player.getUniqueId()) || plugin.matches().byPlayer(player.getUniqueId()) != null) {
             plugin.messages().send(player, "queue-in-match");
             return false;
@@ -67,17 +84,17 @@ public final class QueueManager {
             return false;
         }
         PlayerStats stats = plugin.stats().cachedOrDefault(player.getUniqueId(), player.getName());
-        QueueEntry entry = new QueueEntry(player.getUniqueId(), player.getName(), kit.id(), rankedQueue, stats.elo());
+        QueueEntry entry = new QueueEntry(player.getUniqueId(), player.getName(), kitId, type, rankedQueue, stats.elo());
         lock.lock();
         try {
             byPlayer.put(player.getUniqueId(), entry);
-            bucket(rankedQueue).computeIfAbsent(kit.id(), key -> new ArrayList<>()).add(entry);
+            buckets.computeIfAbsent(entry.bucketId(), key -> new ArrayList<>()).add(entry);
         } finally {
             lock.unlock();
         }
         plugin.messages().send(player, "queue-joined",
-                Messages.p("kit", kit.displayNamePlain()),
-                Messages.p("kit_mode", rankedQueue ? "Ranked" : "Unranked"));
+                Messages.p("kit", kitLabel),
+                Messages.p("kit_mode", modeLabel));
         Sounds.play(player, plugin.settings().sound("queue-join"));
         return true;
     }
@@ -89,8 +106,12 @@ public final class QueueManager {
         }
         plugin.sessions().clear(player.getUniqueId());
         Kit kit = plugin.kits().get(entry.kitId());
-        plugin.messages().send(player, "queue-left", Messages.p("kit", kit == null ? entry.kitId() : kit.displayNamePlain()));
+        String label = kit == null ? entry.type().display() : kit.displayNamePlain();
+        plugin.messages().send(player, "queue-left", Messages.p("kit", label));
         Sounds.play(player, plugin.settings().sound("queue-leave"));
+        if (plugin.announcements() != null) {
+            plugin.announcements().stop(entry.type());
+        }
         return true;
     }
 
@@ -101,9 +122,12 @@ public final class QueueManager {
             if (entry == null) {
                 return null;
             }
-            List<QueueEntry> list = bucket(entry.ranked()).get(entry.kitId());
+            List<QueueEntry> list = buckets.get(entry.bucketId());
             if (list != null) {
                 list.removeIf(existing -> existing.playerId().equals(uuid));
+            }
+            if (plugin.announcements() != null) {
+                plugin.announcements().stop(entry.type());
             }
             return entry;
         } finally {
@@ -115,8 +139,18 @@ public final class QueueManager {
         return byPlayer.get(uuid);
     }
 
+    public boolean hasWaiting(QueueType type) {
+        for (QueueEntry entry : byPlayer.values()) {
+            if (entry.type() == type && Bukkit.getPlayer(entry.playerId()) != null) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     public int size(String kitId, boolean rankedQueue) {
-        List<QueueEntry> list = bucket(rankedQueue).get(kitId);
+        QueueType type = rankedQueue ? QueueType.KIT_RANKED : QueueType.KIT_UNRANKED;
+        List<QueueEntry> list = buckets.get(type.name() + ":" + type.bucketKey(kitId));
         return list == null ? 0 : list.size();
     }
 
@@ -125,7 +159,7 @@ public final class QueueManager {
         if (entry == null) {
             return 0;
         }
-        List<QueueEntry> list = bucket(entry.ranked()).get(entry.kitId());
+        List<QueueEntry> list = buckets.get(entry.bucketId());
         if (list == null) {
             return 0;
         }
@@ -144,8 +178,9 @@ public final class QueueManager {
         List<Runnable> starts = new ArrayList<>();
         try {
             expire();
-            matchBucket(true, starts);
-            matchBucket(false, starts);
+            for (String key : new ArrayList<>(buckets.keySet())) {
+                matchBucket(key, starts);
+            }
         } finally {
             lock.unlock();
         }
@@ -163,11 +198,14 @@ public final class QueueManager {
                 continue;
             }
             iterator.remove();
-            List<QueueEntry> list = bucket(entry.ranked()).get(entry.kitId());
+            List<QueueEntry> list = buckets.get(entry.bucketId());
             if (list != null) {
                 list.removeIf(existing -> existing.playerId().equals(entry.playerId()));
             }
             plugin.sessions().clear(entry.playerId());
+            if (plugin.announcements() != null) {
+                plugin.announcements().stop(entry.type());
+            }
             Player player = Bukkit.getPlayer(entry.playerId());
             if (player != null) {
                 plugin.messages().send(player, "queue-timeout");
@@ -175,62 +213,103 @@ public final class QueueManager {
         }
     }
 
-    private void matchBucket(boolean rankedQueue, List<Runnable> starts) {
-        for (Map.Entry<String, List<QueueEntry>> bucket : bucket(rankedQueue).entrySet()) {
-            List<QueueEntry> list = new ArrayList<>(bucket.getValue());
-            list.sort((a, b) -> Integer.compare(b.waitSeconds(), a.waitSeconds()));
-            boolean[] used = new boolean[list.size()];
-            for (int i = 0; i < list.size(); i++) {
-                if (used[i]) {
+    private void matchBucket(String bucketId, List<Runnable> starts) {
+        List<QueueEntry> source = buckets.get(bucketId);
+        if (source == null || source.size() < 2) {
+            return;
+        }
+        List<QueueEntry> list = new ArrayList<>(source);
+        list.sort((a, b) -> Integer.compare(b.waitSeconds(), a.waitSeconds()));
+        boolean[] used = new boolean[list.size()];
+        for (int i = 0; i < list.size(); i++) {
+            if (used[i]) {
+                continue;
+            }
+            QueueEntry first = list.get(i);
+            QueueEntry partner = null;
+            int partnerIndex = -1;
+            for (int j = i + 1; j < list.size(); j++) {
+                if (used[j]) {
                     continue;
                 }
-                QueueEntry first = list.get(i);
-                QueueEntry partner = null;
-                int partnerIndex = -1;
-                for (int j = i + 1; j < list.size(); j++) {
-                    if (used[j]) {
-                        continue;
-                    }
-                    QueueEntry candidate = list.get(j);
-                    if (first.playerId().equals(candidate.playerId())) {
-                        continue;
-                    }
-                    if (rankedQueue && !inRange(first, candidate)) {
-                        continue;
-                    }
-                    partner = candidate;
-                    partnerIndex = j;
-                    break;
-                }
-                if (partner == null) {
+                QueueEntry candidate = list.get(j);
+                if (first.playerId().equals(candidate.playerId()) || first.type() != candidate.type()) {
                     continue;
                 }
-                used[i] = true;
-                used[partnerIndex] = true;
-                QueueEntry one = first;
-                QueueEntry two = partner;
-                removeLocked(one.playerId());
-                removeLocked(two.playerId());
-                String kitId = bucket.getKey();
-                starts.add(() -> Tasks.sync(() -> {
-                    Player p1 = Bukkit.getPlayer(one.playerId());
-                    Player p2 = Bukkit.getPlayer(two.playerId());
-                    Kit kit = plugin.kits().get(kitId);
-                    if (p1 == null || p2 == null || kit == null) {
-                        if (p1 != null) {
-                            plugin.sessions().clear(p1.getUniqueId());
-                        }
-                        if (p2 != null) {
-                            plugin.sessions().clear(p2.getUniqueId());
-                        }
-                        return;
-                    }
-                    plugin.sessions().clear(p1.getUniqueId());
-                    plugin.sessions().clear(p2.getUniqueId());
-                    plugin.matches().startMatch(p1, p2, kit, rankedQueue);
-                }));
+                if (first.type() == QueueType.KIT_RANKED && !inRange(first, candidate)) {
+                    continue;
+                }
+                partner = candidate;
+                partnerIndex = j;
+                break;
+            }
+            if (partner == null) {
+                continue;
+            }
+            used[i] = true;
+            used[partnerIndex] = true;
+            QueueEntry one = first;
+            QueueEntry two = partner;
+            removeLocked(one.playerId());
+            removeLocked(two.playerId());
+            if (plugin.announcements() != null) {
+                plugin.announcements().stop(one.type());
+            }
+            starts.add(() -> Tasks.sync(() -> startFromQueue(one, two)));
+        }
+    }
+
+    private void startFromQueue(QueueEntry one, QueueEntry two) {
+        Player p1 = Bukkit.getPlayer(one.playerId());
+        Player p2 = Bukkit.getPlayer(two.playerId());
+        if (p1 == null || p2 == null) {
+            if (p1 != null) {
+                plugin.sessions().clear(p1.getUniqueId());
+            }
+            if (p2 != null) {
+                plugin.sessions().clear(p2.getUniqueId());
+            }
+            return;
+        }
+        plugin.sessions().clear(p1.getUniqueId());
+        plugin.sessions().clear(p2.getUniqueId());
+        switch (one.type()) {
+            case OWN_INVENTORY -> plugin.matches().startOwnInventory(p1, p2);
+            case RANDOM_KIT -> {
+                Kit kit = randomKit();
+                if (kit == null) {
+                    plugin.messages().send(p1, "queue-disabled");
+                    plugin.messages().send(p2, "queue-disabled");
+                    return;
+                }
+                plugin.matches().startMatch(p1, p2, kit, false);
+            }
+            case KIT_RANKED -> {
+                Kit kit = plugin.kits().get(one.kitId());
+                if (kit == null) {
+                    return;
+                }
+                plugin.matches().startMatch(p1, p2, kit, true);
+            }
+            case KIT_UNRANKED -> {
+                Kit kit = plugin.kits().get(one.kitId());
+                if (kit == null) {
+                    return;
+                }
+                plugin.matches().startMatch(p1, p2, kit, false);
             }
         }
+    }
+
+    private Kit randomKit() {
+        List<Kit> kits = plugin.kits().queueable(false);
+        if (kits.isEmpty()) {
+            kits = plugin.kits().enabled();
+        }
+        if (kits.isEmpty()) {
+            return null;
+        }
+        return kits.get(ThreadLocalRandom.current().nextInt(kits.size()));
     }
 
     private boolean inRange(QueueEntry a, QueueEntry b) {
@@ -245,7 +324,7 @@ public final class QueueManager {
         if (entry == null) {
             return;
         }
-        List<QueueEntry> list = bucket(entry.ranked()).get(entry.kitId());
+        List<QueueEntry> list = buckets.get(entry.bucketId());
         if (list != null) {
             list.removeIf(existing -> existing.playerId().equals(uuid));
         }
@@ -258,23 +337,18 @@ public final class QueueManager {
                 continue;
             }
             int position = position(entry.playerId());
-            int eta = Math.max(3, plugin.settings().estimatedWaitBaseline() / Math.max(1, size(entry.kitId(), entry.ranked())));
+            int eta = Math.max(3, plugin.settings().estimatedWaitBaseline() / Math.max(1, Math.max(1, buckets.getOrDefault(entry.bucketId(), List.of()).size())));
             plugin.messages().actionBar(player, "queue-position",
                     Messages.p("position", String.valueOf(position)),
                     Messages.p("eta", String.valueOf(eta)));
         }
     }
 
-    private Map<String, List<QueueEntry>> bucket(boolean rankedQueue) {
-        return rankedQueue ? ranked : unranked;
-    }
-
     public void clear() {
         lock.lock();
         try {
             byPlayer.clear();
-            ranked.clear();
-            unranked.clear();
+            buckets.clear();
         } finally {
             lock.unlock();
         }

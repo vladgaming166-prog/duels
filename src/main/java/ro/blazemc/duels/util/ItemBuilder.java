@@ -67,6 +67,27 @@ public final class ItemBuilder {
         return this;
     }
 
+    public ItemBuilder color(String hex) {
+        if (hex == null || hex.isBlank()) {
+            return this;
+        }
+        String cleaned = hex.startsWith("#") ? hex.substring(1) : hex;
+        if (cleaned.length() != 6) {
+            return this;
+        }
+        try {
+            int rgb = Integer.parseInt(cleaned, 16);
+            org.bukkit.Color color = org.bukkit.Color.fromRGB(rgb);
+            item.editMeta(meta -> {
+                if (meta instanceof org.bukkit.inventory.meta.LeatherArmorMeta leather) {
+                    leather.setColor(color);
+                }
+            });
+        } catch (NumberFormatException ignored) {
+        }
+        return this;
+    }
+
     public ItemBuilder customModelData(int data) {
         if (data <= 0) {
             return this;

@@ -7,13 +7,19 @@ public final class QueueEntry {
     private final String playerName;
     private final String kitId;
     private final boolean ranked;
+    private final QueueType type;
     private final int elo;
     private final long joinedAt = System.currentTimeMillis();
 
     public QueueEntry(UUID playerId, String playerName, String kitId, boolean ranked, int elo) {
+        this(playerId, playerName, kitId, ranked ? QueueType.KIT_RANKED : QueueType.KIT_UNRANKED, ranked, elo);
+    }
+
+    public QueueEntry(UUID playerId, String playerName, String kitId, QueueType type, boolean ranked, int elo) {
         this.playerId = playerId;
         this.playerName = playerName;
         this.kitId = kitId;
+        this.type = type == null ? (ranked ? QueueType.KIT_RANKED : QueueType.KIT_UNRANKED) : type;
         this.ranked = ranked;
         this.elo = elo;
     }
@@ -34,6 +40,10 @@ public final class QueueEntry {
         return ranked;
     }
 
+    public QueueType type() {
+        return type;
+    }
+
     public int elo() {
         return elo;
     }
@@ -48,5 +58,9 @@ public final class QueueEntry {
 
     public int currentRange(int start, int expandPerSecond, int max) {
         return Math.min(max, start + waitSeconds() * expandPerSecond);
+    }
+
+    public String bucketId() {
+        return type.name() + ":" + type.bucketKey(kitId);
     }
 }

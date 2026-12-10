@@ -19,6 +19,7 @@ public final class ConnectionListener implements Listener {
     @EventHandler(priority = EventPriority.MONITOR)
     public void onJoin(PlayerJoinEvent event) {
         plugin.stats().load(event.getPlayer());
+        plugin.preferences().load(event.getPlayer().getUniqueId());
         Tasks.later(() -> {
             if (event.getPlayer().isOnline()) {
                 plugin.backups().restoreIfNeeded(event.getPlayer());
@@ -46,6 +47,7 @@ public final class ConnectionListener implements Listener {
             plugin.matches().handleDisconnect(player);
         }
         plugin.stats().unload(uuid);
+        plugin.preferences().unload(uuid);
         plugin.sessions().clear(uuid);
     }
 }

@@ -104,6 +104,13 @@ public final class DatabaseManager {
                     created_at BIGINT NOT NULL
                 )
                 """);
+        executeUpdate("""
+                CREATE TABLE IF NOT EXISTS duels_prefs (
+                    uuid VARCHAR(36) PRIMARY KEY,
+                    keep_inventory TINYINT NOT NULL DEFAULT 1,
+                    announce_queue TINYINT NOT NULL DEFAULT 1
+                )
+                """);
         executeUpdate("CREATE INDEX IF NOT EXISTS idx_duels_history_winner ON duels_history (winner, ended_at)");
         executeUpdate("CREATE INDEX IF NOT EXISTS idx_duels_history_loser ON duels_history (loser, ended_at)");
         executeUpdate("CREATE INDEX IF NOT EXISTS idx_duels_backups_player ON duels_backups (player_uuid)");

@@ -1,0 +1,83 @@
+title: "<gradient:#00FF88:#00AA55><bold>DUEL SIMPLU</bold></gradient>"
+size: 27
+fillers: true
+border: true
+keep-slot: 22
+
+items:
+  random:
+    slot: 11
+    material: ENDER_EYE
+    name: "<gradient:#00FF88:#FFD54A><bold>COADA RANDOM</bold></gradient>"
+    lore:
+      - "<gray>Intra automat in matchmaking."
+      - "<gray>Gaseste un adversar pentru acelasi tip de duel."
+      - ""
+      - "<white>Click pentru a intra in coada"
+    glow: true
+    custom-model-data: 0
+    action: "simple-random"
+  own:
+    slot: 13
+    material: NETHERITE_SWORD
+    name: "<gradient:#FFD54A:#FF9800><bold>DUEL CU ITEMELE TALE</bold></gradient>"
+    lore:
+      - "<gray>Lupta cu echipamentul tau real."
+      - "<gray>Fara kit predefinit."
+      - "<gray>Inventarul este salvat inainte de teleport."
+      - ""
+      - "<white>Click pentru coada Own Inventory"
+    glow: true
+    action: "simple-own"
+  kits:
+    slot: 15
+    material: DIAMOND_CHESTPLATE
+    name: "<gradient:#4FC3F7:#0288D1><bold>DUELURI PE KIT</bold></gradient>"
+    lore:
+      - "<gray>Alege un kit clasic, nodebuff, mace..."
+      - "<gray>Ranked sau unranked."
+      - ""
+      - "<white>Click pentru meniul de kituri"
+    action: "simple-kits"
+  keep:
+    slot: 22
+    material: LIME_DYE
+    name: "<white>KEEP INVENTORY: <green>ON"
+    lore:
+      - "<gray>Setarea se aplica doar la duelul cu itemele tale."
+      - ""
+      - "<green>ON:</green> <white>itemele originale se restaureaza."
+      - "<gray>Nu pierzi nimic, chiar daca mori."
+      - ""
+      - "<red>OFF:</red> <white>regulile normale de moarte."
+      - "<gray>Itemele pot cadea. Fara duplicare."
+      - ""
+      - "<yellow>Click pentru a schimba"
+    action: "simple-keep"
+
+keep-on:
+  material: LIME_DYE
+  color: "00FF88"
+  name: "<white>KEEP INVENTORY: <green><bold>ON"
+  lore:
+    - "<gray>Cand mori in duelul cu itemele tale:"
+    - "<green>Iti pastrezi inventarul original exact."
+    - "<gray>Nicio pierdere. Nicio duplicare."
+    - ""
+    - "<yellow>Click pentru a dezactiva"
+  glow: true
+  action: "simple-keep"
+
+keep-off:
+  material: RED_DYE
+  color: "FF4B5C"
+  name: "<white>KEEP INVENTORY: <red><bold>OFF"
+  lore:
+    - "<gray>Cand mori in duelul cu itemele tale:"
+    - "<red>Se aplica regulile normale de moarte."
+    - "<gray>Itemele pot cadea sau se pot pierde."
+    - "<gray>Backup-ul original NU se restaureaza."
+    - ""
+    - "<yellow>Click pentru a activa"
+  glow: false
+  action: "simple-keep"

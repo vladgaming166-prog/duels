@@ -277,9 +277,15 @@ public final class DuelsCommand implements CommandExecutor, TabCompleter {
             case "deletekit" -> adminDeleteKit(sender, args);
             case "createarena" -> adminCreateArena(sender, args);
             case "deletearena" -> adminDeleteArena(sender, args);
-            case "setspawn" -> adminSetSpawn(sender, args);
-            case "setarena" -> adminSetArena(sender, args);
+            case "setspawn", "setarenaspawn" -> adminSetSpawn(sender, args);
+            case "setarena", "setspectatorspawn" -> adminSetArena(sender, args);
             case "setlobby" -> adminSetLobby(sender);
+            case "setworld" -> adminSetWorld(sender, args);
+            case "setregion" -> adminSetRegion(sender, args);
+            case "wand" -> adminWand(sender);
+            case "setpos1" -> adminSetPos(sender, 1);
+            case "setpos2" -> adminSetPos(sender, 2);
+            case "regions" -> adminRegions(sender);
             case "stats" -> adminStats(sender, args);
             case "end" -> adminEnd(sender, args);
             default -> {
@@ -441,6 +447,93 @@ public final class DuelsCommand implements CommandExecutor, TabCompleter {
         return true;
     }
 
+    private boolean adminSetWorld(CommandSender sender, String[] args) {
+        if (!sender.hasPermission("duels.admin.arena") || args.length < 3) {
+            plugin.messages().send(sender, "invalid-usage", Messages.p("usage", "/duels admin setworld <world>"));
+            return true;
+        }
+        String world = args[2];
+        plugin.getConfig().set("worlds.arena", world);
+        plugin.getConfig().set("instances.template-world", world);
+        plugin.saveConfig();
+        plugin.reloadAll();
+        plugin.messages().send(sender, "world-set", Messages.p("world", world));
+        return true;
+    }
+
+    private boolean adminSetRegion(CommandSender sender, String[] args) {
+        Player player = player(sender);
+        if (player == null) {
+            return true;
+        }
+        if (!player.hasPermission("duels.admin.arena") || args.length < 3) {
+            plugin.messages().send(player, "invalid-usage", Messages.p("usage", "/duels admin setregion <name>"));
+            return true;
+        }
+        var region = plugin.regions().createFromSelection(player, args[2]);
+        if (region == null) {
+            plugin.messages().send(player, "region-incomplete");
+            return true;
+        }
+        Arena linked = plugin.arenas().get(region.id());
+        if (linked != null && region.pos1() != null && region.pos2() != null) {
+            linked.worldName(region.worldName());
+            linked.bounds(
+                    region.pos1().getBlockX(), region.pos1().getBlockY(), region.pos1().getBlockZ(),
+                    region.pos2().getBlockX(), region.pos2().getBlockY(), region.pos2().getBlockZ()
+            );
+            plugin.arenas().save(linked);
+            region.linkedArena(linked.id());
+            plugin.regions().save(region);
+        }
+        plugin.messages().send(player, "region-saved",
+                Messages.p("region", region.name()),
+                Messages.p("world", region.worldName()));
+        return true;
+    }
+
+    private boolean adminWand(CommandSender sender) {
+        Player player = player(sender);
+        if (player == null) {
+            return true;
+        }
+        player.getInventory().addItem(plugin.wand().createWand());
+        plugin.messages().send(player, "region-wand");
+        return true;
+    }
+
+    private boolean adminSetPos(CommandSender sender, int slot) {
+        Player player = player(sender);
+        if (player == null) {
+            return true;
+        }
+        var selection = plugin.regions().selection(player);
+        if (slot == 1) {
+            selection.pos1(player.getLocation());
+            plugin.messages().send(player, "region-pos1", Messages.p("coords", ro.blazemc.duels.region.RegionManager.format(player.getLocation())));
+        } else {
+            selection.pos2(player.getLocation());
+            plugin.messages().send(player, "region-pos2", Messages.p("coords", ro.blazemc.duels.region.RegionManager.format(player.getLocation())));
+        }
+        return true;
+    }
+
+    private boolean adminRegions(CommandSender sender) {
+        if (plugin.regions().all().isEmpty()) {
+            plugin.messages().send(sender, "region-none");
+        } else {
+            for (var region : plugin.regions().all()) {
+                plugin.messages().send(sender, "region-list-line",
+                        Messages.p("region", region.name()),
+                        Messages.p("world", region.worldName() == null ? "-" : region.worldName()));
+            }
+        }
+        if (sender instanceof Player player) {
+            plugin.guis().openRegions(player);
+        }
+        return true;
+    }
+
     private boolean adminEnd(CommandSender sender, String[] args) {
         if (!sender.hasPermission("duels.admin.end") || args.length < 3) {
             plugin.messages().send(sender, "invalid-usage", Messages.p("usage", "/duels admin end <player>"));
@@ -479,7 +572,7 @@ public final class DuelsCommand implements CommandExecutor, TabCompleter {
                 case "stats", "challenge", "accept", "deny", "spectate" -> players(args[1]);
                 case "queue" -> filter(args[1], List.of("ranked", "unranked"));
                 case "admin" -> sender.hasPermission("duels.admin")
-                        ? filter(args[1], List.of("createkit", "deletekit", "createarena", "deletearena", "setspawn", "setarena", "setlobby", "reload", "stats", "end"))
+                        ? filter(args[1], List.of("createkit", "deletekit", "createarena", "deletearena", "setspawn", "setarenaspawn", "setarena", "setspectatorspawn", "setlobby", "setworld", "setregion", "wand", "setpos1", "setpos2", "regions", "reload", "stats", "end"))
                         : List.of();
                 default -> List.of();
             };
@@ -494,13 +587,15 @@ public final class DuelsCommand implements CommandExecutor, TabCompleter {
             if (args[0].equalsIgnoreCase("admin")) {
                 return switch (args[1].toLowerCase(Locale.ROOT)) {
                     case "deletekit" -> filter(args[2], plugin.kits().ids());
-                    case "deletearena", "setspawn", "setarena" -> filter(args[2], plugin.arenas().ids());
+                    case "deletearena", "setspawn", "setarenaspawn", "setarena", "setspectatorspawn" -> filter(args[2], plugin.arenas().ids());
+                    case "setregion" -> filter(args[2], plugin.regions().ids());
                     case "stats", "end" -> players(args[2]);
                     default -> List.of();
                 };
             }
         }
-        if (args.length == 4 && args[0].equalsIgnoreCase("admin") && args[1].equalsIgnoreCase("setspawn")) {
+        if (args.length == 4 && args[0].equalsIgnoreCase("admin")
+                && (args[1].equalsIgnoreCase("setspawn") || args[1].equalsIgnoreCase("setarenaspawn"))) {
             return filter(args[3], List.of("1", "2"));
         }
         if (args.length == 4 && args[0].equalsIgnoreCase("challenge")) {

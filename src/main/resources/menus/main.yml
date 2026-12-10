@@ -89,6 +89,18 @@ items:
       - ""
       - "<green>Click pentru istoric"
     action: "open:recent"
+  simple:
+    slot: 40
+    material: NETHERITE_SWORD
+    name: "<gradient:#00FF88:#FFD54A><bold>Duel simplu</bold></gradient>"
+    lore:
+      - "<dark_gray>▸ <gray>Coada random"
+      - "<dark_gray>▸ <gray>Duel cu itemele tale"
+      - "<dark_gray>▸ <gray>Keep Inventory ON/OFF"
+      - ""
+      - "<green>Click sau /simpleduelmenu"
+    action: "open:simple"
+    glow: true
   leave:
     slot: 33
     material: BARRIER

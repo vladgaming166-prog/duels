@@ -52,6 +52,9 @@ public final class InventorySnapshot {
     private final List<StoredEffect> effects = new ArrayList<>();
     private long createdAt = System.currentTimeMillis();
     private boolean restored;
+    private boolean consumed;
+    private boolean ownInventory;
+    private boolean keepInventory = true;
 
     public static InventorySnapshot capture(Player player, UUID matchId) {
         InventorySnapshot snapshot = new InventorySnapshot();
@@ -162,6 +165,9 @@ public final class InventorySnapshot {
         yaml.set("fall-distance", fallDistance);
         yaml.set("created-at", createdAt);
         yaml.set("restored", restored);
+        yaml.set("consumed", consumed);
+        yaml.set("own-inventory", ownInventory);
+        yaml.set("keep-inventory", keepInventory);
         if (location != null) {
             LocationUtil.save(yaml.createSection("location"), location);
         }
@@ -215,6 +221,12 @@ public final class InventorySnapshot {
         snapshot.fallDistance = (float) yaml.getDouble("fall-distance");
         snapshot.createdAt = yaml.getLong("created-at", System.currentTimeMillis());
         snapshot.restored = yaml.getBoolean("restored");
+        snapshot.consumed = yaml.getBoolean("consumed");
+        snapshot.ownInventory = yaml.getBoolean("own-inventory");
+        snapshot.keepInventory = yaml.getBoolean("keep-inventory", true);
+        if (snapshot.consumed && snapshot.state != BackupState.CONSUMED) {
+            snapshot.state = BackupState.CONSUMED;
+        }
         snapshot.location = LocationUtil.read(yaml.getConfigurationSection("location"));
         if (yaml.isConfigurationSection("effects")) {
             for (String key : yaml.getConfigurationSection("effects").getKeys(false)) {
@@ -268,6 +280,31 @@ public final class InventorySnapshot {
     public void markRestored() {
         this.restored = true;
         this.state = BackupState.RESTORED;
+    }
+
+    public boolean consumed() {
+        return consumed || state == BackupState.CONSUMED;
+    }
+
+    public void markConsumed() {
+        this.consumed = true;
+        this.state = BackupState.CONSUMED;
+    }
+
+    public boolean ownInventory() {
+        return ownInventory;
+    }
+
+    public void ownInventory(boolean ownInventory) {
+        this.ownInventory = ownInventory;
+    }
+
+    public boolean keepInventory() {
+        return keepInventory;
+    }
+
+    public void keepInventory(boolean keepInventory) {
+        this.keepInventory = keepInventory;
     }
 
     public long createdAt() {

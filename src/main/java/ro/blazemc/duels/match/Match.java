@@ -6,6 +6,7 @@ import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.entity.Player;
 import ro.blazemc.duels.arena.Arena;
+import ro.blazemc.duels.instance.DuelInstance;
 import ro.blazemc.duels.kit.Kit;
 import ro.blazemc.duels.util.Text;
 
@@ -21,6 +22,11 @@ public final class Match {
     private final String playerOneName;
     private final String playerTwoName;
     private final boolean ranked;
+    private final DuelMode mode;
+    private final boolean keepInventoryOne;
+    private final boolean keepInventoryTwo;
+    private DuelInstance instance;
+    private Arena occupiedArena;
     private final long createdAt = System.currentTimeMillis();
     private final AtomicReference<MatchState> state = new AtomicReference<>(MatchState.WAITING);
     private UUID winner;
@@ -35,15 +41,24 @@ public final class Match {
     private int teleportsReady;
 
     public Match(UUID id, Kit kit, Arena arena, Player one, Player two, boolean ranked) {
+        this(id, kit, arena, one, two, ranked, kit == null ? DuelMode.OWN_INVENTORY : DuelMode.KIT, true, true);
+    }
+
+    public Match(UUID id, Kit kit, Arena arena, Player one, Player two, boolean ranked, DuelMode mode,
+                 boolean keepInventoryOne, boolean keepInventoryTwo) {
         this.id = id;
         this.kit = kit;
         this.arena = arena;
+        this.occupiedArena = arena;
         this.playerOne = one.getUniqueId();
         this.playerTwo = two.getUniqueId();
         this.playerOneName = one.getName();
         this.playerTwoName = two.getName();
         this.ranked = ranked;
-        this.countdownLeft = Math.max(1, kit.countdown());
+        this.mode = mode == null ? DuelMode.KIT : mode;
+        this.keepInventoryOne = keepInventoryOne;
+        this.keepInventoryTwo = keepInventoryTwo;
+        this.countdownLeft = kit == null ? 5 : Math.max(1, kit.countdown());
     }
 
     public Player playerOne() {
@@ -74,10 +89,6 @@ public final class Match {
 
     public String nameOf(UUID uuid) {
         return uuid.equals(playerOne) ? playerOneName : playerTwoName;
-    }
-
-    public Location spawnFor(UUID uuid) {
-        return uuid.equals(playerOne) ? arena.spawn1() : arena.spawn2();
     }
 
     public Location freezeFor(UUID uuid) {
@@ -148,6 +159,58 @@ public final class Match {
 
     public Arena arena() {
         return arena;
+    }
+
+    public Arena occupiedArena() {
+        return occupiedArena;
+    }
+
+    public void occupiedArena(Arena occupiedArena) {
+        this.occupiedArena = occupiedArena;
+    }
+
+    public DuelMode mode() {
+        return mode;
+    }
+
+    public boolean ownInventory() {
+        return mode == DuelMode.OWN_INVENTORY;
+    }
+
+    public boolean keepInventory(UUID uuid) {
+        return uuid.equals(playerOne) ? keepInventoryOne : keepInventoryTwo;
+    }
+
+    public String kitId() {
+        return kit == null ? "own" : kit.id();
+    }
+
+    public DuelInstance instance() {
+        return instance;
+    }
+
+    public void instance(DuelInstance instance) {
+        this.instance = instance;
+    }
+
+    public Arena playArena() {
+        return instance != null && instance.boundArena() != null ? instance.boundArena() : arena;
+    }
+
+    public Location spawnFor(UUID uuid) {
+        Arena source = playArena();
+        if (source == null) {
+            return null;
+        }
+        return uuid.equals(playerOne) ? source.spawn1() : source.spawn2();
+    }
+
+    public Location spectatorSpawn() {
+        Arena source = playArena();
+        if (source == null) {
+            return null;
+        }
+        return source.spectatorSpawn() != null ? source.spectatorSpawn() : source.spawn1();
     }
 
     public UUID playerOneId() {

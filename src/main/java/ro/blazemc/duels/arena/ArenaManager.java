@@ -86,12 +86,35 @@ public final class ArenaManager {
     }
 
     public Arena claim(Kit kit, UUID matchId) {
+        return claim(kit, matchId, true);
+    }
+
+    public Arena template(Kit kit) {
         for (Arena arena : arenas.values()) {
-            if (!arena.ready() || arena.occupied() || !arena.supports(kit)) {
+            if (!arena.enabled() || arena.spawn1() == null || arena.spawn2() == null || !arena.supports(kit)) {
                 continue;
             }
             if (plugin.hooks() != null && !plugin.hooks().worldGuardAllows(arena)) {
                 continue;
+            }
+            return arena;
+        }
+        return null;
+    }
+
+    public Arena claim(Kit kit, UUID matchId, boolean occupy) {
+        for (Arena arena : arenas.values()) {
+            if (!arena.ready() || !arena.supports(kit)) {
+                continue;
+            }
+            if (occupy && arena.occupied()) {
+                continue;
+            }
+            if (plugin.hooks() != null && !plugin.hooks().worldGuardAllows(arena)) {
+                continue;
+            }
+            if (!occupy) {
+                return arena;
             }
             if (arena.claim(matchId)) {
                 return arena;

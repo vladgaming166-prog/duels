@@ -48,7 +48,10 @@ public final class SpectatorManager {
         spectator.setGameMode(plugin.settings().spectatorGameMode());
         spectator.setAllowFlight(true);
         spectator.setFlying(true);
-        spectator.teleportAsync(match.arena().spectatorSpawn());
+        org.bukkit.Location spec = match.spectatorSpawn();
+        if (spec != null) {
+            spectator.teleportAsync(spec);
+        }
         plugin.messages().send(spectator, "spectate-start", Messages.p("player", target.getName()));
         return true;
     }

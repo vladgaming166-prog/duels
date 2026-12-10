@@ -5,6 +5,7 @@ import org.bukkit.plugin.java.JavaPlugin;
 import ro.blazemc.duels.arena.ArenaManager;
 import ro.blazemc.duels.challenge.ChallengeManager;
 import ro.blazemc.duels.command.DuelsCommand;
+import ro.blazemc.duels.command.SimpleDuelCommand;
 import ro.blazemc.duels.config.ConfigManager;
 import ro.blazemc.duels.config.Messages;
 import ro.blazemc.duels.config.Settings;
@@ -12,14 +13,20 @@ import ro.blazemc.duels.database.DatabaseManager;
 import ro.blazemc.duels.elo.EloService;
 import ro.blazemc.duels.gui.GuiManager;
 import ro.blazemc.duels.hook.HookManager;
+import ro.blazemc.duels.instance.InstanceManager;
 import ro.blazemc.duels.inventory.InventoryBackupManager;
 import ro.blazemc.duels.kit.KitManager;
 import ro.blazemc.duels.listener.ConnectionListener;
 import ro.blazemc.duels.listener.GuiListener;
 import ro.blazemc.duels.listener.MatchListener;
 import ro.blazemc.duels.listener.ProtectionListener;
+import ro.blazemc.duels.listener.RegionPvpListener;
 import ro.blazemc.duels.match.MatchManager;
+import ro.blazemc.duels.preference.PreferenceStore;
+import ro.blazemc.duels.queue.AnnouncementManager;
 import ro.blazemc.duels.queue.QueueManager;
+import ro.blazemc.duels.region.RegionManager;
+import ro.blazemc.duels.region.WandListener;
 import ro.blazemc.duels.session.SessionManager;
 import ro.blazemc.duels.spectator.SpectatorManager;
 import ro.blazemc.duels.statistics.StatsManager;
@@ -32,15 +39,20 @@ public final class DuelsPlugin extends JavaPlugin {
     private InventoryBackupManager backups;
     private KitManager kits;
     private ArenaManager arenas;
+    private RegionManager regions;
+    private InstanceManager instances;
+    private PreferenceStore preferences;
     private SessionManager sessions;
     private StatsManager stats;
     private EloService elo;
     private MatchManager matches;
     private QueueManager queues;
+    private AnnouncementManager announcements;
     private ChallengeManager challenges;
     private SpectatorManager spectators;
     private GuiManager guis;
     private HookManager hooks;
+    private WandListener wand;
 
     public static DuelsPlugin get() {
         return instance;
@@ -62,6 +74,10 @@ public final class DuelsPlugin extends JavaPlugin {
         kits.load();
         arenas = new ArenaManager(this);
         arenas.load();
+        regions = new RegionManager(this);
+        regions.load();
+        instances = new InstanceManager(this);
+        preferences = new PreferenceStore(this);
         sessions = new SessionManager();
         stats = new StatsManager(this);
         stats.start();
@@ -70,16 +86,22 @@ public final class DuelsPlugin extends JavaPlugin {
         matches.startTicker();
         queues = new QueueManager(this);
         queues.start();
+        announcements = new AnnouncementManager(this);
+        announcements.start();
         challenges = new ChallengeManager(this);
         spectators = new SpectatorManager(this);
         guis = new GuiManager(this);
         hooks = new HookManager(this);
         hooks.setup();
+        wand = new WandListener(this);
+        instances.start();
 
         getServer().getPluginManager().registerEvents(new ConnectionListener(this), this);
         getServer().getPluginManager().registerEvents(new MatchListener(this), this);
         getServer().getPluginManager().registerEvents(new ProtectionListener(this), this);
         getServer().getPluginManager().registerEvents(new GuiListener(this), this);
+        getServer().getPluginManager().registerEvents(new RegionPvpListener(this), this);
+        getServer().getPluginManager().registerEvents(wand, this);
 
         DuelsCommand command = new DuelsCommand(this);
         PluginCommand pluginCommand = getCommand("duels");
@@ -89,8 +111,18 @@ public final class DuelsPlugin extends JavaPlugin {
         } else {
             getLogger().severe("Comanda /duels nu este declarata in plugin.yml");
         }
+        SimpleDuelCommand simple = new SimpleDuelCommand(this);
+        PluginCommand simpleCommand = getCommand("simpleduelmenu");
+        if (simpleCommand != null) {
+            simpleCommand.setExecutor(simple);
+            simpleCommand.setTabCompleter(simple);
+        } else {
+            getLogger().severe("Comanda /simpleduelmenu nu este declarata in plugin.yml");
+        }
 
-        getLogger().info("DUELS a fost activat. Kituri: " + kits.all().size() + " | Arene: " + arenas.all().size());
+        getLogger().info("DUELS a fost activat. Kituri: " + kits.all().size()
+                + " | Arene: " + arenas.all().size()
+                + " | Regiuni: " + regions.all().size());
     }
 
     @Override
@@ -103,6 +135,9 @@ public final class DuelsPlugin extends JavaPlugin {
         }
         if (spectators != null) {
             spectators.shutdown();
+        }
+        if (instances != null) {
+            instances.shutdown();
         }
         if (settings() != null && settings().restoreOnShutdown() && backups != null) {
             backups.restoreAllOnline();
@@ -121,6 +156,9 @@ public final class DuelsPlugin extends JavaPlugin {
         configs.load();
         kits.load();
         arenas.load();
+        if (regions != null) {
+            regions.load();
+        }
     }
 
     public ConfigManager configs() {
@@ -151,6 +189,18 @@ public final class DuelsPlugin extends JavaPlugin {
         return arenas;
     }
 
+    public RegionManager regions() {
+        return regions;
+    }
+
+    public InstanceManager instances() {
+        return instances;
+    }
+
+    public PreferenceStore preferences() {
+        return preferences;
+    }
+
     public SessionManager sessions() {
         return sessions;
     }
@@ -171,6 +221,10 @@ public final class DuelsPlugin extends JavaPlugin {
         return queues;
     }
 
+    public AnnouncementManager announcements() {
+        return announcements;
+    }
+
     public ChallengeManager challenges() {
         return challenges;
     }
@@ -185,5 +239,9 @@ public final class DuelsPlugin extends JavaPlugin {
 
     public HookManager hooks() {
         return hooks;
+    }
+
+    public WandListener wand() {
+        return wand;
     }
 }

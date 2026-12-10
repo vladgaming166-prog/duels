@@ -36,6 +36,60 @@ public final class GuiManager {
         openConfigured(player, "main", "", statsResolvers(player, player));
     }
 
+    public void openSimple(Player player) {
+        FileConfiguration yaml = plugin.configs().menu("simple");
+        if (yaml == null) {
+            player.sendMessage(Text.parse("<red>Meniu lipsa: simple"));
+            return;
+        }
+        boolean keep = plugin.preferences().keepInventory(player.getUniqueId());
+        MenuHolder holder = new MenuHolder("simple", player.getUniqueId());
+        Inventory inventory = createBase(player, yaml, holder,
+                Placeholder.unparsed("keep_state", keep ? "ON" : "OFF"),
+                Placeholder.unparsed("keep_color", keep ? "#00FF88" : "#FF4B5C"));
+        ConfigurationSection keepSection = yaml.getConfigurationSection(keep ? "keep-on" : "keep-off");
+        int keepSlot = yaml.getInt("keep-slot", yaml.getInt("items.keep.slot", 22));
+        if (keepSection != null && keepSlot >= 0 && keepSlot < inventory.getSize()) {
+            inventory.setItem(keepSlot, buildItem(player, keepSection,
+                    Placeholder.unparsed("keep_state", keep ? "ON" : "OFF")));
+            holder.action(keepSlot, "simple-keep");
+        }
+        player.openInventory(inventory);
+        Sounds.guiOpen(player);
+    }
+
+    public void openRegions(Player player) {
+        MenuHolder holder = new MenuHolder("regions", player.getUniqueId());
+        Inventory inventory = Bukkit.createInventory(holder, 54, Text.parse("<gradient:#00FF88:#00AA55><bold>REGIUNI DUELS</bold></gradient>"));
+        holder.inventory(inventory);
+        fill(inventory);
+        border(inventory);
+        int slot = 10;
+        for (var region : plugin.regions().all()) {
+            if (slot >= 44) {
+                break;
+            }
+            inventory.setItem(slot, new ItemBuilder(region.pvpEnabled() ? Material.LIME_CONCRETE : Material.RED_CONCRETE)
+                    .name("<white>" + region.name())
+                    .lore(List.of(
+                            "<gray>ID: <white>" + region.id(),
+                            "<gray>Lume: <white>" + region.worldName(),
+                            "<gray>PvP: <white>" + (region.pvpEnabled() ? "ON" : "OFF"),
+                            "<gray>Arena: <white>" + (region.linkedArena() == null ? "-" : region.linkedArena())
+                    ))
+                    .hideAttributes()
+                    .build());
+            slot++;
+            if ((slot + 1) % 9 == 0) {
+                slot += 2;
+            }
+        }
+        inventory.setItem(49, new ItemBuilder(Material.ARROW).name("<gray>Inapoi").hideAttributes().build());
+        holder.action(49, "open:admin");
+        player.openInventory(inventory);
+        Sounds.guiOpen(player);
+    }
+
     public void openQueue(Player player, boolean ranked) {
         FileConfiguration yaml = plugin.configs().menu("queue");
         if (yaml == null) {
@@ -367,6 +421,26 @@ public final class GuiManager {
             }
             case "leaderboard" -> openLeaderboard(player, value);
             case "kiteditor" -> handleKitEditor(player, holder, value);
+            case "simple-random" -> {
+                player.closeInventory();
+                plugin.queues().joinRandom(player);
+            }
+            case "simple-own" -> {
+                player.closeInventory();
+                plugin.queues().joinOwnInventory(player);
+            }
+            case "simple-kits" -> openQueue(player, false);
+            case "simple-keep" -> {
+                plugin.preferences().toggleKeepInventory(player.getUniqueId());
+                openSimple(player);
+            }
+            case "simple-announce" -> {
+                var prefs = plugin.preferences().get(player.getUniqueId());
+                prefs.announceQueue(!prefs.announceQueue());
+                plugin.preferences().save(prefs);
+                plugin.messages().send(player, prefs.announceQueue() ? "announce-enabled" : "announce-disabled");
+                openSimple(player);
+            }
             default -> plugin.messages().send(player, "gui-no-action");
         }
     }
@@ -429,6 +503,8 @@ public final class GuiManager {
             case "kiteditor" -> openKitEditorList(player);
             case "arenas" -> openArenas(player);
             case "spectate" -> openMatches(player);
+            case "simple" -> openSimple(player);
+            case "regions" -> openRegions(player);
             default -> plugin.messages().send(player, "gui-no-action");
         }
     }
@@ -497,6 +573,7 @@ public final class GuiManager {
             String targetName = player.getName();
             builder.skull(player, skull, target, targetName);
         }
+        builder.color(section.getString("color"));
         return builder.build();
     }
 

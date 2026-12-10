@@ -5,10 +5,11 @@ public enum BackupState {
     INVENTORY_CLEARED,
     IN_MATCH,
     RESTORING,
-    RESTORED;
+    RESTORED,
+    CONSUMED;
 
     public boolean canRestore() {
-        return this != RESTORED;
+        return this != RESTORED && this != CONSUMED;
     }
 
     public boolean active() {

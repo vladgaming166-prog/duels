@@ -44,6 +44,7 @@ match:
     - "duels"
     - "duel"
     - "dueluri"
+    - "simpleduelmenu"
     - "msg"
     - "r"
     - "tell"
@@ -147,5 +148,25 @@ visual:
   filler-material: "GRAY_STAINED_GLASS_PANE"
   filler-accent-material: "LIME_STAINED_GLASS_PANE"
   border-material: "BLACK_STAINED_GLASS_PANE"
+
+worlds:
+  lobby: "world"
+  pvp: "world"
+  arena: "duel_template"
+
+instances:
+  enabled: true
+  pool-size: 2
+  template-world: "duel_template"
+
+own-inventory:
+  keep-inventory-default: true
+
+announcements:
+  enabled: true
+  interval-seconds: 90
+
+regions:
+  wand-material: "GOLDEN_AXE"
 
 debug: false

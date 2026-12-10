@@ -27,6 +27,7 @@ public final class Arena {
     private int minX, minY, minZ, maxX, maxY, maxZ;
     private final List<String> allowedKits = new ArrayList<>();
     private final List<String> worldGuardRegions = new ArrayList<>();
+    private boolean allowOwnInventory = true;
     private final AtomicBoolean occupied = new AtomicBoolean(false);
     private UUID matchId;
 
@@ -49,6 +50,7 @@ public final class Arena {
         arena.maxZ = yaml.getInt("bounds.max-z");
         arena.allowedKits.addAll(yaml.getStringList("allowed-kits"));
         arena.worldGuardRegions.addAll(yaml.getStringList("worldguard-regions"));
+        arena.allowOwnInventory = yaml.getBoolean("allow-own-inventory", true);
         return arena;
     }
 
@@ -75,6 +77,37 @@ public final class Arena {
         yaml.set("bounds.max-z", maxZ);
         yaml.set("allowed-kits", allowedKits);
         yaml.set("worldguard-regions", worldGuardRegions);
+        yaml.set("allow-own-inventory", allowOwnInventory);
+    }
+
+    public Arena remapTo(World world) {
+        Arena copy = new Arena();
+        copy.id = id;
+        copy.name = name;
+        copy.enabled = enabled;
+        copy.worldName = world.getName();
+        copy.spawn1 = remap(spawn1, world);
+        copy.spawn2 = remap(spawn2, world);
+        copy.spectatorSpawn = remap(spectatorSpawn, world);
+        copy.boundsEnabled = boundsEnabled;
+        copy.minX = minX;
+        copy.minY = minY;
+        copy.minZ = minZ;
+        copy.maxX = maxX;
+        copy.maxY = maxY;
+        copy.maxZ = maxZ;
+        copy.allowedKits.addAll(allowedKits);
+        copy.allowOwnInventory = allowOwnInventory;
+        return copy;
+    }
+
+    private static Location remap(Location location, World world) {
+        if (location == null) {
+            return null;
+        }
+        Location clone = location.clone();
+        clone.setWorld(world);
+        return clone;
     }
 
     public boolean ready() {
@@ -83,7 +116,7 @@ public final class Arena {
 
     public boolean supports(Kit kit) {
         if (kit == null) {
-            return false;
+            return allowOwnInventory;
         }
         if (!kit.allowsArena(id)) {
             return false;
@@ -197,5 +230,19 @@ public final class Arena {
 
     public List<String> worldGuardRegions() {
         return worldGuardRegions;
+    }
+
+    public boolean allowOwnInventory() {
+        return allowOwnInventory;
+    }
+
+    public void bounds(int minX, int minY, int minZ, int maxX, int maxY, int maxZ) {
+        this.boundsEnabled = true;
+        this.minX = minX;
+        this.minY = minY;
+        this.minZ = minZ;
+        this.maxX = maxX;
+        this.maxY = maxY;
+        this.maxZ = maxZ;
     }
 }

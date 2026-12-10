@@ -39,6 +39,8 @@ public final class ConfigManager {
         copyIfMissing("menus/kiteditor.yml");
         copyIfMissing("menus/challenge.yml");
         copyIfMissing("menus/spectate.yml");
+        copyIfMissing("menus/simple.yml");
+        copyIfMissing("regions/arena1.yml");
         copyDirectoryIfMissing("kits");
         copyDirectoryIfMissing("arenas");
         new File(plugin.getDataFolder(), "data/backups").mkdirs();

@@ -94,3 +94,23 @@ backup-pending: "<yellow>Se restaureaza inventarul din sesiunea anterioara..."
 gui-open-main: "<gray>Meniul principal DUELS"
 gui-no-action: "<red>Actiune indisponibila."
 gui-need-kit: "<red>Selecteaza mai intai un kit."
+
+region-wand: "<white>Ai primit <green>DUELS Wand</green>. Click stanga = pos1, click dreapta = pos2."
+region-pos1: "<white>Pozitia 1: <aqua><coords>"
+region-pos2: "<white>Pozitia 2: <aqua><coords>"
+region-selection: "<gray>Selectie: <white><pos1></white> <dark_gray>→</dark_gray> <white><pos2>"
+region-incomplete: "<red>Selecteaza mai intai doua pozitii cu wand-ul sau /duels admin setpos1/setpos2."
+region-saved: "<white>Regiunea <green><region></green> a fost salvata in lumea <aqua><world></aqua>."
+region-none: "<gray>Nu exista nicio regiune configurata."
+region-list-line: "<dark_gray>»</dark_gray> <white><region></white> <gray>•</gray> <aqua><world>"
+world-set: "<white>Lumea template pentru instante a fost setata la <green><world></green>."
+
+queue-announce: "<white>Un jucator cauta un adversar pentru un duel!"
+queue-announce-accept: "<green>[ACCEPT QUEUE]</green> <gray>Click pentru a intra in coada."
+queue-announce-hover: "<gray>Click pentru a intra in coada de matchmaking"
+
+announce-enabled: "<white>Anunturile publice de coada: <green>ON"
+announce-disabled: "<white>Anunturile publice de coada: <red>OFF"
+
+simple-keep-on: "<white>Keep Inventory: <green>ON</green> <gray>- itemele originale se restaureaza dupa duel."
+simple-keep-off: "<white>Keep Inventory: <red>OFF</red> <gray>- itemele pot cadea daca mori."

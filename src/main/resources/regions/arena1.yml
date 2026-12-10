@@ -1,0 +1,18 @@
+id: arena1
+name: Arena 1
+world: world
+enabled: true
+pvp:
+  enabled: true
+  allow-projectiles: true
+allow-own-inventory: true
+allowed-kits: []
+linked-arena: arena1
+pos1:
+  x: -32
+  y: 60
+  z: -32
+pos2:
+  x: 32
+  y: 120
+  z: 32
